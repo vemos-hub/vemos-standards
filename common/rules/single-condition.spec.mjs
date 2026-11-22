@@ -19,6 +19,7 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     "if (value ?? fallback) start();",
     "const total = price && quantity;",
     "const view = isOpen && render();",
+    "const flags = { label: isPaid || fallback };",
     "for (let index = 0; index < size; index++) step();"
   ],
   invalid: [
@@ -31,6 +32,10 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     conditionChain("for (let index = 0; index < size && isRunning; index++) step();"),
     namedChain("const isReady = hasOrder && !isClosed;"),
     namedChain("const shouldNotify = isNew || isChanged;"),
-    namedChain("let canSend = !(isMuted || isBlocked);")
+    namedChain("let canSend = !(isMuted || isBlocked);"),
+    namedChain("isReady = hasOrder && !isClosed;"),
+    namedChain("state.isOpen = isPaid || isFree;"),
+    namedChain("class Order { isOpen = isPaid || isFree; }"),
+    namedChain("const flags = { isOpen: isPaid || isFree };")
   ]
 });

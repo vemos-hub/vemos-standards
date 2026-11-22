@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -24,69 +24,97 @@ const versionFileOf = {
   frontend: "tools/standards/standards-version.json"
 };
 
-const listFiles = directory =>
-  readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile())
-    .map(entry => path.relative(directory, path.join(entry.parentPath, entry.name)));
+const usage =
+  "usage: node scripts/sync.mjs --repo <name in repos.json> --into <checkout of the repo> [--check]";
 
-const plannedCopies = (profile, target) =>
+const gitInStandards = (...args) =>
+  execFileSync("git", ["-C", standardsRoot, ...args], { encoding: "utf8" });
+
+const trackedFiles = directory =>
+  gitInStandards("ls-files", "-z", "--", directory)
+    .split("\0")
+    .filter(Boolean)
+    .map(file => path.relative(directory, file));
+
+const plannedCopies = profile =>
   profiles[profile].flatMap(({ from, to, accept }) =>
-    listFiles(path.join(standardsRoot, from))
+    trackedFiles(from)
       .filter(accept)
       .map(file => ({
         source: path.join(standardsRoot, from, file),
-        destination: path.join(target, to, file)
+        managedPath: path.join(to, file)
       }))
   );
 
-const isSameContent = ({ source, destination }) => {
+const isSameContent = (source, destination) => {
   if (!existsSync(destination)) return false;
   return readFileSync(source).equals(readFileSync(destination));
 };
-
-const standardsCommit = () =>
-  execFileSync("git", ["-C", standardsRoot, "rev-parse", "--short", "HEAD"], {
-    encoding: "utf8"
-  }).trim();
 
 const readRepos = () =>
   JSON.parse(readFileSync(path.join(standardsRoot, "repos.json"), "utf8"));
 
 const findRepo = name => {
   const repo = readRepos().find(entry => entry.name === name);
-  if (!repo) throw new Error(`${name} is not listed in repos.json`);
+  if (!repo) throw new Error(`${name} is not listed in repos.json\n${usage}`);
   return repo;
 };
 
-const reportDrift = (name, drifted) => {
-  if (!drifted.length) {
-    console.log(`${name}: in sync`);
+const readPreviousManaged = versionFile => {
+  if (!existsSync(versionFile)) return [];
+  return JSON.parse(readFileSync(versionFile, "utf8")).files ?? [];
+};
+
+const assertCleanStandards = () => {
+  const pending = gitInStandards("status", "--porcelain").trim();
+  if (pending) throw new Error("aipensa-standards has uncommitted changes; commit before syncing");
+};
+
+const assertPackageExists = target => {
+  const hasPackage = existsSync(path.join(target, "package.json"));
+  if (!hasPackage) throw new Error(`${target} has no package.json; check --into`);
+};
+
+const reportDrift = (label, drifted, stale) => {
+  const problems = [...drifted.map(file => `differs: ${file}`), ...stale.map(file => `stale: ${file}`)];
+  if (!problems.length) {
+    console.log(`${label}: in sync`);
     return 0;
   }
-  console.error(`${name}: ${drifted.length} files differ from aipensa-standards`);
-  drifted.forEach(({ destination }) => console.error(`  ${destination}`));
+  console.error(`${label}: ${problems.length} files out of aipensa-standards`);
+  problems.forEach(problem => console.error(`  ${problem}`));
   return 1;
 };
 
-const writeVersion = (target, profile) => {
+const writeVersion = (versionFile, files) => {
   const version = {
     source: "vemos-hub/aipensa-standards",
-    commit: standardsCommit()
+    commit: gitInStandards("rev-parse", "--short", "HEAD").trim(),
+    files
   };
-  const file = path.join(target, versionFileOf[profile]);
-  writeFileSync(file, `${JSON.stringify(version, null, 2)}\n`);
+  writeFileSync(versionFile, `${JSON.stringify(version, null, 2)}\n`);
 };
 
-const syncPackage = ({ name, profile, checkout, packagePath, isCheck }) => {
-  const target = path.join(checkout, packagePath);
-  const drifted = plannedCopies(profile, target).filter(copy => !isSameContent(copy));
-  if (isCheck) return reportDrift(`${name}/${packagePath}`, drifted);
-  drifted.forEach(({ source, destination }) => {
+const syncPackage = ({ label, profile, target, isCheck }) => {
+  assertPackageExists(target);
+  const versionFile = path.join(target, versionFileOf[profile]);
+  const copies = plannedCopies(profile);
+  const managedFiles = copies.map(copy => copy.managedPath).sort();
+  const drifted = copies.filter(
+    copy => !isSameContent(copy.source, path.join(target, copy.managedPath))
+  );
+  const stale = readPreviousManaged(versionFile)
+    .filter(file => !managedFiles.includes(file))
+    .filter(file => existsSync(path.join(target, file)));
+  if (isCheck) return reportDrift(label, drifted.map(copy => copy.managedPath), stale);
+  drifted.forEach(({ source, managedPath }) => {
+    const destination = path.join(target, managedPath);
     mkdirSync(path.dirname(destination), { recursive: true });
     cpSync(source, destination);
   });
-  writeVersion(target, profile);
-  console.log(`${name}/${packagePath}: ${drifted.length} files updated`);
+  stale.forEach(file => rmSync(path.join(target, file)));
+  writeVersion(versionFile, managedFiles);
+  console.log(`${label}: ${drifted.length} updated, ${stale.length} removed`);
   return 0;
 };
 
@@ -98,10 +126,22 @@ const main = () => {
       check: { type: "boolean", default: false }
     }
   });
+  const hasRequiredArgs = [values.repo, values.into].every(Boolean);
+  if (!hasRequiredArgs) {
+    console.error(usage);
+    process.exitCode = 1;
+    return;
+  }
   const { name, profile, packages } = findRepo(values.repo);
+  if (!values.check) assertCleanStandards();
   const checkout = path.resolve(values.into);
   const exitCodes = packages.map(packagePath =>
-    syncPackage({ name, profile, checkout, packagePath, isCheck: values.check })
+    syncPackage({
+      label: `${name}/${packagePath}`,
+      profile,
+      target: path.join(checkout, packagePath),
+      isCheck: values.check
+    })
   );
   process.exitCode = Math.max(0, ...exitCodes);
 };

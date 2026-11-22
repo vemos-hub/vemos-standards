@@ -26,10 +26,10 @@ const isChain = node => {
   ].every(Boolean);
 };
 
-const isBooleanDeclarator = declarator =>
-  [declarator.id.type === "Identifier", booleanName.test(declarator.id.name ?? "")].every(
-    Boolean
-  );
+const booleanNameOf = target => {
+  const name = target?.name ?? target?.property?.name ?? target?.key?.name ?? "";
+  return booleanName.test(name) ? name : null;
+};
 
 const singleCondition = {
   meta: {
@@ -55,23 +55,22 @@ const singleCondition = {
         data: { statement: statementLabels[node.type] }
       });
     };
+    const checkNamed = (target, value) => {
+      const name = booleanNameOf(target);
+      const isChainedBoolean = [Boolean(name), isChain(value)].every(Boolean);
+      if (!isChainedBoolean) return;
+      context.report({ node: value, messageId: "namedChain", data: { name } });
+    };
     return {
       IfStatement: checkTest,
       ConditionalExpression: checkTest,
       WhileStatement: checkTest,
       DoWhileStatement: checkTest,
       ForStatement: checkTest,
-      VariableDeclarator(declarator) {
-        const isChainedBoolean = [isBooleanDeclarator(declarator), isChain(declarator.init)].every(
-          Boolean
-        );
-        if (!isChainedBoolean) return;
-        context.report({
-          node: declarator.init,
-          messageId: "namedChain",
-          data: { name: declarator.id.name }
-        });
-      }
+      VariableDeclarator: node => checkNamed(node.id, node.init),
+      AssignmentExpression: node => checkNamed(node.left, node.right),
+      PropertyDefinition: node => checkNamed(node, node.value),
+      Property: node => checkNamed(node, node.value)
     };
   }
 };

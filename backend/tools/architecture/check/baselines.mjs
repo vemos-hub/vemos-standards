@@ -57,8 +57,17 @@ const highestCount = (versions, file, rule) =>
 
 const rulesPath = "tools/architecture/rules.mjs";
 
+const lintConfigPaths = [
+  rulesPath,
+  "tools/architecture/eslint.config.mjs",
+  "tools/architecture/restrictions/backend.mjs",
+  "tools/architecture/restrictions/building.mjs"
+];
+
 const introducedRuleCheck = () => {
-  const committedRules = gitOutput("show", `HEAD:${rulesPath}`) ?? "";
+  const committedRules = lintConfigPaths
+    .map(file => gitOutput("show", `HEAD:${file}`) ?? "")
+    .join("\n");
   const stagedRules = gitOutput("show", `:${rulesPath}`) ?? "";
   return rule => {
     const quotedRule = `"${rule}"`;

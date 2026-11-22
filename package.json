@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"common/**/*.spec.mjs\"",
-    "lint": "eslint --config eslint.config.mjs common scripts",
+    "lint": "eslint --config eslint.config.mjs common scripts backend frontend",
     "sync": "node scripts/sync.mjs",
     "drift": "node scripts/sync.mjs --check"
   },
