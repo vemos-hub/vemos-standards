@@ -5,32 +5,62 @@ import path from "node:path";
 const packageRoot = path.resolve(import.meta.dirname, "../..");
 const lintedExtensions = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const eslintBin = path.join(packageRoot, "node_modules/.bin/eslint");
+const suppressionsPath = "tools/standards/suppressions.json";
 
-const run = (command, args) =>
-  spawnSync(command, args, { cwd: packageRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const run = (command, args, input) =>
+  spawnSync(command, args, {
+    cwd: packageRoot,
+    encoding: "utf8",
+    input,
+    maxBuffer: 64 * 1024 * 1024
+  });
 
-const stagedFiles = () =>
-  run("git", ["diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z"])
-    .stdout.split("\0")
-    .filter(file => lintedExtensions.test(file))
-    .filter(file => existsSync(path.join(packageRoot, file)));
+const succeeded = (result, description) => {
+  if (result.error) throw new Error(`${description} failed: ${result.error.message}`);
+  return result;
+};
 
-const lintReport = files => {
-  const lint = run(eslintBin, [
+const stagedFiles = () => {
+  const diff = succeeded(
+    run("git", ["diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z"]),
+    "git diff"
+  );
+  if (diff.status !== 0) throw new Error(`git diff failed: ${diff.stderr}`);
+  return diff.stdout.split("\0").filter(file => lintedExtensions.test(file));
+};
+
+const suppressionArgs = () => {
+  if (!existsSync(path.join(packageRoot, suppressionsPath))) return [];
+  return ["--suppressions-location", suppressionsPath, "--pass-on-unpruned-suppressions"];
+};
+
+const stagedContent = file => {
+  const show = succeeded(run("git", ["show", `:./${file}`]), "git show");
+  if (show.status !== 0) throw new Error(`git show :${file} failed: ${show.stderr}`);
+  return show.stdout;
+};
+
+const parseReport = (lint, file) => {
+  const report = JSON.parse(lint.stdout || "null");
+  if (!Array.isArray(report)) {
+    console.error(lint.stderr || lint.stdout);
+    throw new Error(`eslint did not return a report for ${file}`);
+  }
+  return report;
+};
+
+const lintStaged = file => {
+  const args = [
     "--format",
     "json",
     "--no-warn-ignored",
-    "--suppressions-location",
-    "tools/standards/suppressions.json",
-    "--pass-on-unpruned-suppressions",
-    ...files
-  ]);
-  try {
-    return JSON.parse(lint.stdout);
-  } catch {
-    console.error(lint.stderr || lint.stdout);
-    throw new Error("eslint did not return a report");
-  }
+    ...suppressionArgs(),
+    "--stdin",
+    "--stdin-filename",
+    file
+  ];
+  const lint = succeeded(run(eslintBin, args, stagedContent(file)), "eslint");
+  return parseReport(lint, file);
 };
 
 const standardsViolations = report =>
@@ -44,12 +74,15 @@ const standardsViolations = report =>
   );
 
 const main = () => {
-  if (!existsSync(eslintBin)) return 0;
-  const files = stagedFiles();
-  if (!files.length) return 0;
-  const violations = standardsViolations(lintReport(files));
+  if (!existsSync(eslintBin)) {
+    console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
+    return 0;
+  }
+  const violations = stagedFiles().flatMap(file => standardsViolations(lintStaged(file)));
   if (!violations.length) return 0;
-  console.error(`${violations.join("\n")}\n\nCode standards live in vemos-hub/aipensa-standards. Fix new code; existing code stays frozen in tools/standards/suppressions.json.`);
+  console.error(
+    `${violations.join("\n")}\n\nCode standards live in vemos-hub/aipensa-standards. Fix new code; existing code stays frozen in ${suppressionsPath}.`
+  );
   return 1;
 };
 

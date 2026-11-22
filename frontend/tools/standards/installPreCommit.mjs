@@ -4,7 +4,13 @@ import path from "node:path";
 
 const marker = "tools/standards/check.mjs";
 
+const sentinel = "AIPENSA_STANDARDS_HOOK=1";
+
+const firstReleaseHookStart = `#!/bin/sh\nstatus=0\nfor checker in ${marker} */${marker}; do`;
+
 const hookScript = `#!/bin/sh
+${sentinel}
+command -v node >/dev/null 2>&1 || { echo "node not found in PATH; standards check skipped" >&2; exit 0; }
 status=0
 for checker in ${marker} */${marker}; do
   [ -f "$checker" ] || continue
@@ -24,9 +30,22 @@ const hooksDir = () => {
   return path.resolve(packageRoot, result.stdout.trim());
 };
 
+const readHook = hookPath => {
+  try {
+    return readFileSync(hookPath, "utf8");
+  } catch {
+    return null;
+  }
+};
+
 const isForeignHook = hookPath => {
   if (!existsSync(hookPath)) return false;
-  return !readFileSync(hookPath, "utf8").includes(marker);
+  const content = readHook(hookPath);
+  if (content === null) return true;
+  const isStandardsHook = [content.includes(sentinel), content.startsWith(firstReleaseHookStart)].some(
+    Boolean
+  );
+  return !isStandardsHook;
 };
 
 const install = () => {
