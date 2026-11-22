@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const packageRoot = path.resolve(import.meta.dirname, "../..");
@@ -29,9 +29,10 @@ const stagedFiles = () => {
   return diff.stdout.split("\0").filter(file => lintedExtensions.test(file));
 };
 
-const suppressionArgs = () => {
-  if (!existsSync(path.join(packageRoot, suppressionsPath))) return [];
-  return ["--suppressions-location", suppressionsPath, "--pass-on-unpruned-suppressions"];
+const readSuppressions = () => {
+  const file = path.join(packageRoot, suppressionsPath);
+  if (!existsSync(file)) return {};
+  return JSON.parse(readFileSync(file, "utf8"));
 };
 
 const stagedContent = file => {
@@ -54,7 +55,6 @@ const lintStaged = file => {
     "--format",
     "json",
     "--no-warn-ignored",
-    ...suppressionArgs(),
     "--stdin",
     "--stdin-filename",
     file
@@ -63,14 +63,24 @@ const lintStaged = file => {
   return parseReport(lint, file);
 };
 
-const standardsViolations = report =>
-  report.flatMap(({ filePath, messages }) =>
-    messages
-      .filter(message => message.ruleId?.startsWith("standards/"))
-      .map(
-        message =>
-          `${path.relative(packageRoot, filePath)}:${message.line}:${message.column} ${message.ruleId} ${message.message}`
-      )
+const groupByRule = messages =>
+  Object.groupBy(
+    messages.filter(message => message.ruleId?.startsWith("standards/")),
+    message => message.ruleId
+  );
+
+const describe = (file, frozen) => message => {
+  const frozenNote = frozen ? ` (${frozen} frozen in the baseline for this file)` : "";
+  return `${file}:${message.line}:${message.column} ${message.ruleId} ${message.message}${frozenNote}`;
+};
+
+const standardsViolations = (file, report, suppressions) =>
+  report.flatMap(({ messages }) =>
+    Object.entries(groupByRule(messages)).flatMap(([rule, ruleMessages]) => {
+      const frozen = suppressions[file]?.[rule]?.count ?? 0;
+      if (ruleMessages.length <= frozen) return [];
+      return ruleMessages.map(describe(file, frozen));
+    })
   );
 
 const main = () => {
@@ -78,7 +88,10 @@ const main = () => {
     console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
     return 0;
   }
-  const violations = stagedFiles().flatMap(file => standardsViolations(lintStaged(file)));
+  const suppressions = readSuppressions();
+  const violations = stagedFiles().flatMap(file =>
+    standardsViolations(file, lintStaged(file), suppressions)
+  );
   if (!violations.length) return 0;
   console.error(
     `${violations.join("\n")}\n\nCode standards live in vemos-hub/aipensa-standards. Fix new code; existing code stays frozen in ${suppressionsPath}.`
