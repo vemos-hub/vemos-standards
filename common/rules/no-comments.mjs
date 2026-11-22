@@ -13,7 +13,7 @@ const toolingDirectives = [
 const isToolingDirective = comment =>
   toolingDirectives.some(pattern => pattern.test(comment.value));
 
-export default {
+const noComments = {
   meta: {
     type: "suggestion",
     docs: {
@@ -40,3 +40,5 @@ export default {
     };
   }
 };
+
+export default noComments;

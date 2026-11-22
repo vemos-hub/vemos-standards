@@ -2,7 +2,7 @@ import noComments from "./rules/no-comments.mjs";
 import objectAsInterface from "./rules/object-as-interface.mjs";
 import singleCondition from "./rules/single-condition.mjs";
 
-export default {
+const standardsPlugin = {
   meta: { name: "standards" },
   rules: {
     "no-comments": noComments,
@@ -10,3 +10,5 @@ export default {
     "single-condition": singleCondition
   }
 };
+
+export default standardsPlugin;

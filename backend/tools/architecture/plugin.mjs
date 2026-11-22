@@ -4,7 +4,7 @@ import noComments from "./rules/no-comments.mjs";
 import objectAsInterface from "./rules/object-as-interface.mjs";
 import singleCondition from "./rules/single-condition.mjs";
 
-export default {
+const architecturePlugin = {
   meta: { name: "architecture" },
   rules: {
     boundaries,
@@ -14,3 +14,5 @@ export default {
     "single-condition": singleCondition
   }
 };
+
+export default architecturePlugin;

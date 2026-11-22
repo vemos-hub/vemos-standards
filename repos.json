@@ -21,13 +21,6 @@
     ]
   },
   {
-    "name": "aipensa-ai-leitor",
-    "profile": "backend",
-    "packages": [
-      "."
-    ]
-  },
-  {
     "name": "aipensa-backoffice",
     "profile": "backend",
     "packages": [

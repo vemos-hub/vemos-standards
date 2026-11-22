@@ -31,7 +31,7 @@ const isBooleanDeclarator = declarator =>
     Boolean
   );
 
-export default {
+const singleCondition = {
   meta: {
     type: "suggestion",
     docs: {
@@ -75,3 +75,5 @@ export default {
     };
   }
 };
+
+export default singleCondition;

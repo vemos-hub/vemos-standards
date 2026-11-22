@@ -1,6 +1,6 @@
 const isAliasBody = node => node.parent?.type === "TSTypeAliasDeclaration";
 
-export default {
+const objectAsInterface = {
   meta: {
     type: "suggestion",
     docs: {
@@ -31,3 +31,5 @@ export default {
     };
   }
 };
+
+export default objectAsInterface;
