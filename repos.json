@@ -1,0 +1,122 @@
+[
+  {
+    "name": "aipensa-account",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-agenda",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-ai",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-ai-leitor",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-backoffice",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-commerce",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-crm",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-integrations",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-marketing",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-messaging",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-os",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-political",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-studio",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-whatsapp-gateway",
+    "profile": "backend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-web",
+    "profile": "frontend",
+    "packages": [
+      "."
+    ]
+  },
+  {
+    "name": "aipensa-marketplace",
+    "profile": "frontend",
+    "packages": [
+      "marketplace_api",
+      "marketplace_front"
+    ]
+  },
+  {
+    "name": "aipensadelivery",
+    "profile": "frontend",
+    "packages": [
+      "app"
+    ]
+  }
+]

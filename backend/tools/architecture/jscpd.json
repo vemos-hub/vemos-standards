@@ -1,0 +1,20 @@
+{
+  "path": ["../../src"],
+  "format": ["typescript"],
+  "ignore": [
+    "**/database/migrations/**",
+    "**/database/seeds/**",
+    "**/__tests__/**",
+    "**/src/testing/**",
+    "**/*.spec.ts",
+    "**/*.ispec.ts",
+    "**/*.d.ts"
+  ],
+  "minTokens": 70,
+  "minLines": 6,
+  "mode": "mild",
+  "baseline": "jscpd-baseline.json",
+  "failOnNewClones": 0,
+  "reporters": ["console"],
+  "noTips": true
+}

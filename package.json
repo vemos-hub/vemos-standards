@@ -1,0 +1,17 @@
+{
+  "name": "aipensa-standards",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"common/**/*.spec.mjs\"",
+    "lint": "eslint --config eslint.config.mjs common scripts",
+    "sync": "node scripts/sync.mjs",
+    "drift": "node scripts/sync.mjs --check"
+  },
+  "devDependencies": {
+    "eslint": "10.11.0",
+    "eslint-plugin-sonarjs": "4.2.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.1"
+  }
+}
