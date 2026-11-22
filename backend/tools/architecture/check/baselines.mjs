@@ -55,11 +55,26 @@ const committedVersions = file =>
 const highestCount = (versions, file, rule) =>
   Math.max(0, ...versions.map(version => version[file]?.[rule]?.count ?? 0));
 
+const rulesPath = "tools/architecture/rules.mjs";
+
+const introducedRuleCheck = () => {
+  const committedRules = gitOutput("show", `HEAD:${rulesPath}`) ?? "";
+  const stagedRules = gitOutput("show", `:${rulesPath}`) ?? "";
+  return rule => {
+    const quotedRule = `"${rule}"`;
+    return [stagedRules.includes(quotedRule), !committedRules.includes(quotedRule)].every(
+      Boolean
+    );
+  };
+};
+
 const increasedSuppressions = (versions, renames) => {
   const after = readJsonAt("", suppressionsPath) ?? {};
   const previousPath = new Map([...renames].map(([from, to]) => [to, from]));
+  const isIntroducedRule = introducedRuleCheck();
   return Object.entries(after).flatMap(([file, rules]) =>
     Object.entries(rules)
+      .filter(([rule]) => !isIntroducedRule(rule))
       .filter(
         ([rule, { count }]) =>
           count > highestCount(versions, previousPath.get(file) ?? file, rule)
