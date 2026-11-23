@@ -26,6 +26,20 @@ const isChain = node => {
   ].every(Boolean);
 };
 
+const combinators = ["every", "some"];
+
+const isInlineCombination = node => {
+  const unwrapped = withoutNegation(node);
+  return [
+    unwrapped?.type === "CallExpression",
+    unwrapped?.callee?.type === "MemberExpression",
+    unwrapped?.callee?.object?.type === "ArrayExpression",
+    combinators.includes(unwrapped?.callee?.property?.name),
+    unwrapped?.arguments?.[0]?.type === "Identifier",
+    unwrapped?.arguments?.[0]?.name === "Boolean"
+  ].every(Boolean);
+};
+
 const booleanNameOf = target => {
   const name = target?.name ?? target?.property?.name ?? target?.key?.name ?? "";
   return booleanName.test(name) ? name : null;
@@ -42,12 +56,22 @@ const singleCondition = {
     messages: {
       conditionChain:
         "One condition per {{statement}}. Move the conditions into a const named is/has/should/can, built as [a, b].every(Boolean) or [a, b].some(Boolean), and test only that name.",
+      unnamedCombination:
+        "Name this combination: const is/has/should/can = [a, b].every(Boolean) on its own line, then test only that name in the {{statement}}.",
       namedChain:
         "Build {{name}} as [a, b].every(Boolean) or [a, b].some(Boolean), not chained with &&/||."
     }
   },
   create(context) {
     const checkTest = node => {
+      if (isInlineCombination(node.test)) {
+        context.report({
+          node: node.test,
+          messageId: "unnamedCombination",
+          data: { statement: statementLabels[node.type] }
+        });
+        return;
+      }
       if (!isChain(node.test)) return;
       context.report({
         node: node.test,

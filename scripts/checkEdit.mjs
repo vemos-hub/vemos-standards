@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import standardsPlugin from "./standardsPlugin.mjs";
-import { errorLogOf, installedDirOf, lockDirOf } from "./installDependencies.mjs";
 
 const lintedExtensions = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const skippedFolders = /[\\/](node_modules|\.next|dist|build|out|coverage|\.expo)[\\/]/;
@@ -85,15 +84,26 @@ const touchesChange = ranges => message => {
   });
 };
 
-const loadLinter = dataDir => {
-  const requireFromData = createRequire(path.join(installedDirOf(dataDir), "package.json"));
-  const { ESLint } = requireFromData("eslint");
-  const tseslint = requireFromData("typescript-eslint");
+const requireFromPlugin = createRequire(import.meta.url);
+
+const loadLinter = () => {
+  const { ESLint } = requireFromPlugin("eslint");
+  const tseslint = requireFromPlugin("typescript-eslint");
   return { ESLint, parser: tseslint.parser };
 };
 
-const lintContent = async ({ file, content, packageRoot, dataDir, rules }) => {
-  const { ESLint, parser } = loadLinter(dataDir);
+const hasLinter = () => {
+  try {
+    requireFromPlugin.resolve("eslint");
+    requireFromPlugin.resolve("typescript-eslint");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const lintContent = async ({ file, content, packageRoot, rules }) => {
+  const { ESLint, parser } = loadLinter();
   const eslint = new ESLint({
     cwd: packageRoot,
     overrideConfigFile: true,
@@ -121,25 +131,18 @@ const isLintableFile = file => {
   return existsSync(file);
 };
 
-const reportMissingDependencies = dataDir => {
-  if (existsSync(lockDirOf(dataDir))) return 0;
-  const errorLog = errorLogOf(dataDir);
-  const cause = existsSync(errorLog) ? ` Last install error: ${readFileSync(errorLog, "utf8").trim()}` : "";
-  console.error(`vemos-standards: lint dependencies are not installed; they install at session start.${cause}`);
-  return 1;
-};
-
-const checkFile = async ({ file, toolName, toolInput, dataDir }) => {
+const checkFile = async ({ file, toolName, toolInput }) => {
   const topLevel = gitTopLevel(file);
   if (!topLevel) return 0;
   if (!isVemosRepo(topLevel)) return 0;
-  if (!existsSync(path.join(installedDirOf(dataDir), "node_modules/eslint"))) {
-    return reportMissingDependencies(dataDir);
+  if (!hasLinter()) {
+    console.error("vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos.");
+    return 1;
   }
   const packageRoot = packageRootOf(file, topLevel);
   const content = readFileSync(file, "utf8");
   const rules = rulesFor(hasOwnChecker(file, topLevel));
-  const messages = await lintContent({ file, content, packageRoot, dataDir, rules });
+  const messages = await lintContent({ file, content, packageRoot, rules });
   const violations = messages
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
@@ -151,13 +154,11 @@ const checkFile = async ({ file, toolName, toolInput, dataDir }) => {
 };
 
 const main = async () => {
-  const dataDir = process.argv[2];
   const input = JSON.parse(readFileSync(0, "utf8"));
   const toolInput = input.tool_input ?? {};
   const file = toolInput.file_path;
-  if (!dataDir) return 0;
   if (!isLintableFile(file)) return 0;
-  return checkFile({ file, toolName: input.tool_name, toolInput, dataDir });
+  return checkFile({ file, toolName: input.tool_name, toolInput });
 };
 
 main()
