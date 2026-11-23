@@ -34,7 +34,9 @@ const isInlineCombination = node => {
     unwrapped?.type === "CallExpression",
     unwrapped?.callee?.type === "MemberExpression",
     unwrapped?.callee?.object?.type === "ArrayExpression",
-    combinators.includes(unwrapped?.callee?.property?.name)
+    combinators.includes(unwrapped?.callee?.property?.name),
+    unwrapped?.arguments?.[0]?.type === "Identifier",
+    unwrapped?.arguments?.[0]?.name === "Boolean"
   ].every(Boolean);
 };
 

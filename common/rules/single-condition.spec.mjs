@@ -19,6 +19,7 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     "const isReady = [hasOrder, !isClosed].every(Boolean);\nif (isReady) start();",
     "const canRetry = [isTimeout, isNetwork].some(Boolean);",
     "if (items.every(isValid)) save();",
+    "if ([price, fee].some(value => value > limit)) warn();",
     "const label = isPaid ? 'paid' : 'open';",
     "while (hasNext) next();",
     "const name = user.name ?? fallback;",
