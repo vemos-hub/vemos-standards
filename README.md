@@ -2,6 +2,21 @@
 
 Fonte única do padrão de código da Vemos. Os arquivos ficam copiados dentro de cada repo, então build e deploy não dependem deste repo.
 
+## Plugin do Claude Code
+
+Este repo também é o plugin `vemos-standards`, distribuído pelo marketplace [vemos-hub/claude-plugins](https://github.com/vemos-hub/claude-plugins):
+
+```
+claude plugin marketplace add vemos-hub/claude-plugins
+claude plugin install vemos-standards@vemos
+```
+
+- `skills/code-style-web` e `skills/code-style-backend`: convenções gerais de UI e de serviço Node.
+- `hooks/hooks.json`: a cada Edit/Write, `scripts/checkEdit.mjs` roda `no-comments`, `single-condition` e `object-as-interface` só nas linhas alteradas e devolve o erro ao Claude (exit 2). Repos com `tools/architecture/check.mjs` usam o próprio hook e são pulados.
+- As dependências de lint do hook são instaladas em `${CLAUDE_PLUGIN_DATA}` no início da sessão, sem tocar no repo.
+
+O marketplace aponta para a branch `main`; mudança chega aos devs depois do PR `develop -> main`.
+
 ## Perfis
 
 - `backend` (microsserviços Express): copia `common/` e `backend/tools/architecture/` para `tools/architecture/`, e `backend/.claude/rules/` para `.claude/rules/`.
