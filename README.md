@@ -22,7 +22,7 @@ O marketplace aponta para a branch `main`; mudança chega aos devs depois do PR 
 - `backend` (microsserviços Express): copia `common/` e `backend/tools/architecture/` para `tools/architecture/`, e `backend/.claude/rules/` para `.claude/rules/`.
 - `frontend` (aipensa-web, marketplace_api, marketplace_front, aipensadelivery/app): copia as regras de `common/rules/` e `frontend/tools/standards/` para `tools/standards/`. O `eslint.config.mjs` do repo espalha `standardsConfig`.
 
-Repos e perfis ficam em `repos.json`. Arquivos locais de cada repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` e specs que dependem do manifesto) nunca são sobrescritos.
+Repos e perfis ficam em `repos.json`. Arquivos locais de cada repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` e specs que dependem do manifesto) nunca são sobrescritos. `no-comments` no back-end já existia no lint com baseline; `single-condition`, `object-as-interface` e as regras dos front-ends valem só para linhas alteradas.
 
 ## Regras
 
@@ -36,9 +36,7 @@ O backend soma limites de tamanho, boundaries entre módulos, jscpd e o pre-comm
 
 1. Altere aqui, com spec, e rode `npm test` e `npm run lint`.
 2. Para cada repo, a partir da `develop`: `node scripts/sync.mjs --repo <nome> --into <checkout>`.
-3. Regra nova gera violação no código antigo: congele no baseline do próprio commit.
-   - backend: `eslint --config tools/architecture/eslint.config.mjs --suppressions-location tools/architecture/suppressions.json --suppress-rule architecture/<regra> src scripts tools/architecture`
-   - frontend: `eslint <alvos do lint> --suppressions-location tools/standards/suppressions.json --suppress-rule standards/<regra>`
+3. Regra nova não gera baseline: entra em `changedLineRules` (`backend/tools/architecture/rules.mjs` ou `frontend/tools/standards/config.mjs`) e só é cobrada nas linhas que a branch ou o commit altera. O `npm run lint` do repo não a mostra no código antigo.
 4. Abra o PR para a `develop` de cada repo.
 
 `node scripts/sync.mjs --repo <nome> --into <checkout> --check` lista o que divergiu do padrão.

@@ -11,8 +11,6 @@ const maxFunctionLines = max => [
 
 export const readabilityRules = {
   "architecture/no-comments": "error",
-  "architecture/single-condition": "error",
-  "architecture/object-as-interface": "error",
   "no-nested-ternary": "error",
   "no-else-return": ["error", { allowElseIf: false }],
   "no-lonely-if": "error",
@@ -22,6 +20,11 @@ export const readabilityRules = {
   "sonarjs/no-inverted-boolean-check": "error",
   "sonarjs/prefer-single-boolean-return": "error",
   "sonarjs/prefer-immediate-return": "error"
+};
+
+export const changedLineRules = {
+  "architecture/single-condition": "error",
+  "architecture/object-as-interface": "error"
 };
 
 export const redundancyRules = {
