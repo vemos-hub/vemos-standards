@@ -10,10 +10,14 @@ const skippedFolders = /[\\/](node_modules|\.next|dist|build|out|coverage|\.expo
 const vemosRemote = /[/:]vemos-hub\//;
 const ownCheckerPath = "tools/architecture/check.mjs";
 
-const vemosRules = {
-  "vemos/no-comments": "error",
+const sharedRules = {
   "vemos/single-condition": "error",
   "vemos/object-as-interface": "error"
+};
+
+const rulesFor = hasRepoChecker => {
+  if (hasRepoChecker) return sharedRules;
+  return { "vemos/no-comments": "error", ...sharedRules };
 };
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -88,7 +92,7 @@ const loadLinter = dataDir => {
   return { ESLint, parser: tseslint.parser };
 };
 
-const lintContent = async ({ file, content, packageRoot, dataDir }) => {
+const lintContent = async ({ file, content, packageRoot, dataDir, rules }) => {
   const { ESLint, parser } = loadLinter(dataDir);
   const eslint = new ESLint({
     cwd: packageRoot,
@@ -98,7 +102,7 @@ const lintContent = async ({ file, content, packageRoot, dataDir }) => {
         files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
         languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
         plugins: { vemos: standardsPlugin },
-        rules: vemosRules
+        rules
       }
     ]
   });
@@ -129,13 +133,13 @@ const checkFile = async ({ file, toolName, toolInput, dataDir }) => {
   const topLevel = gitTopLevel(file);
   if (!topLevel) return 0;
   if (!isVemosRepo(topLevel)) return 0;
-  if (hasOwnChecker(file, topLevel)) return 0;
   if (!existsSync(path.join(installedDirOf(dataDir), "node_modules/eslint"))) {
     return reportMissingDependencies(dataDir);
   }
   const packageRoot = packageRootOf(file, topLevel);
   const content = readFileSync(file, "utf8");
-  const messages = await lintContent({ file, content, packageRoot, dataDir });
+  const rules = rulesFor(hasOwnChecker(file, topLevel));
+  const messages = await lintContent({ file, content, packageRoot, dataDir, rules });
   const violations = messages
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));

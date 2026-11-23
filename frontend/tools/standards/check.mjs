@@ -1,11 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { changedLineRules } from "./config.mjs";
 
 const packageRoot = path.resolve(import.meta.dirname, "../..");
 const lintedExtensions = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const eslintBin = path.join(packageRoot, "node_modules/.bin/eslint");
-const suppressionsPath = "tools/standards/suppressions.json";
+const hunkHeader = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
+
+const changedLineRuleArgs = Object.entries(changedLineRules).flatMap(([rule, level]) => [
+  "--rule",
+  `${rule}: ${level}`
+]);
 
 const run = (command, args, input) =>
   spawnSync(command, args, {
@@ -29,10 +35,56 @@ const stagedFiles = () => {
   return diff.stdout.split("\0").filter(file => lintedExtensions.test(file));
 };
 
-const readSuppressions = () => {
-  const file = path.join(packageRoot, suppressionsPath);
-  if (!existsSync(file)) return {};
-  return JSON.parse(readFileSync(file, "utf8"));
+const toRange = ([, start, count]) => {
+  const first = Number(start);
+  const size = count === undefined ? 1 : Number(count);
+  return { first, last: first + size - 1 };
+};
+
+const existsInHead = file => run("git", ["cat-file", "-e", `HEAD:./${file}`]).status === 0;
+
+const stagedRenameSources = () => {
+  const renames = succeeded(
+    run("git", ["diff", "--cached", "-M", "--name-status", "--relative", "--diff-filter=R", "-z"]),
+    "git diff"
+  );
+  const fields = renames.stdout.split("\0").filter(Boolean);
+  const entries = Array.from({ length: fields.length / 3 }, (_, index) => [
+    fields[index * 3 + 2],
+    fields[index * 3 + 1]
+  ]);
+  return new Map(entries);
+};
+
+const comparedPaths = (file, renameSources) => {
+  if (existsInHead(file)) return [file];
+  const source = renameSources.get(file);
+  if (!source) return null;
+  return [source, file];
+};
+
+const stagedChangedRanges = (file, renameSources) => {
+  const paths = comparedPaths(file, renameSources);
+  if (paths === null) return null;
+  const diff = succeeded(
+    run("git", ["diff", "--cached", "-M", "--no-color", "--no-ext-diff", "-U0", "--", ...paths]),
+    "git diff"
+  );
+  return diff.stdout
+    .split("\n")
+    .map(line => hunkHeader.exec(line))
+    .filter(Boolean)
+    .map(toRange)
+    .filter(range => range.last >= range.first);
+};
+
+const touchesChange = ranges => message => {
+  if (ranges === null) return true;
+  const messageEnd = message.endLine ?? message.line;
+  return ranges.some(range => {
+    const isOverlapping = [message.line <= range.last, messageEnd >= range.first].every(Boolean);
+    return isOverlapping;
+  });
 };
 
 const stagedContent = file => {
@@ -55,6 +107,7 @@ const lintStaged = file => {
     "--format",
     "json",
     "--no-warn-ignored",
+    ...changedLineRuleArgs,
     "--stdin",
     "--stdin-filename",
     file
@@ -63,38 +116,37 @@ const lintStaged = file => {
   return parseReport(lint, file);
 };
 
-const groupByRule = messages =>
-  Object.groupBy(
-    messages.filter(message => message.ruleId?.startsWith("standards/")),
-    message => message.ruleId
-  );
-
-const describe = (file, frozen) => message => {
-  const frozenNote = frozen ? ` (${frozen} frozen in the baseline for this file)` : "";
-  return `${file}:${message.line}:${message.column} ${message.ruleId} ${message.message}${frozenNote}`;
+const isMerging = () => {
+  const mergeHead = run("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+  return mergeHead.status === 0;
 };
 
-const standardsViolations = (file, report, suppressions) =>
-  report.flatMap(({ messages }) =>
-    Object.entries(groupByRule(messages)).flatMap(([rule, ruleMessages]) => {
-      const frozen = suppressions[file]?.[rule]?.count ?? 0;
-      if (ruleMessages.length <= frozen) return [];
-      return ruleMessages.map(describe(file, frozen));
-    })
+const describe = file => message =>
+  `${file}:${message.line}:${message.column} ${message.ruleId} ${message.message}`;
+
+const standardsViolations = (file, report, renameSources) => {
+  const ranges = stagedChangedRanges(file, renameSources);
+  return report.flatMap(({ messages }) =>
+    messages
+      .filter(message => Object.hasOwn(changedLineRules, message.ruleId ?? ""))
+      .filter(touchesChange(ranges))
+      .map(describe(file))
   );
+};
 
 const main = () => {
   if (!existsSync(eslintBin)) {
     console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
     return 0;
   }
-  const suppressions = readSuppressions();
+  if (isMerging()) return 0;
+  const renameSources = stagedRenameSources();
   const violations = stagedFiles().flatMap(file =>
-    standardsViolations(file, lintStaged(file), suppressions)
+    standardsViolations(file, lintStaged(file), renameSources)
   );
   if (!violations.length) return 0;
   console.error(
-    `${violations.join("\n")}\n\nCode standards live in vemos-hub/vemos-standards. Fix new code; existing code stays frozen in ${suppressionsPath}.`
+    `${violations.join("\n")}\n\nCode standards live in vemos-hub/vemos-standards. Only the lines this commit changes are checked.`
   );
   return 1;
 };

@@ -1,44 +1,59 @@
 # vemos-standards
 
-Fonte única do padrão de código da Vemos. Os arquivos ficam copiados dentro de cada repo, então build e deploy não dependem deste repo.
+Single source of the Vemos coding standard. It is also the `vemos-standards` Claude Code plugin.
 
-## Plugin do Claude Code
+## Claude Code plugin
 
-Este repo também é o plugin `vemos-standards`, distribuído pelo marketplace [vemos-hub/claude-plugins](https://github.com/vemos-hub/claude-plugins):
+Distributed through the private marketplace [vemos-hub/claude-plugins](https://github.com/vemos-hub/claude-plugins):
 
 ```
 claude plugin marketplace add vemos-hub/claude-plugins
 claude plugin install vemos-standards@vemos
 ```
 
-- `skills/code-style-web` e `skills/code-style-backend`: convenções gerais de UI e de serviço Node.
-- `hooks/hooks.json`: a cada Edit/Write, `scripts/checkEdit.mjs` roda `no-comments`, `single-condition` e `object-as-interface` só nas linhas alteradas e devolve o erro ao Claude (exit 2). Repos com `tools/architecture/check.mjs` usam o próprio hook e são pulados.
-- As dependências de lint do hook são instaladas em `${CLAUDE_PLUGIN_DATA}` no início da sessão, sem tocar no repo.
+- `skills/code-style-web` and `skills/code-style-backend`: general UI and Node service conventions.
+- `hooks/hooks.json`: on every Edit/Write, `scripts/checkEdit.mjs` runs `no-comments`, `single-condition` and `object-as-interface` on the text the edit wrote and returns the errors to Claude (exit 2). It only runs in repos whose `origin` is under vemos-hub. In repos that ship `tools/architecture/check.mjs`, which already enforces `no-comments` in its own hook, it checks only the other two rules.
+- The hook's lint dependencies install into `${CLAUDE_PLUGIN_DATA}` at session start, without touching the repo.
 
-O marketplace aponta para a branch `main`; mudança chega aos devs depois do PR `develop -> main`.
+The marketplace installs from `main`; a change reaches developers after the `develop -> main` PR.
 
-## Perfis
+## Enabling it in a repo
 
-- `backend` (microsserviços Express): copia `common/` e `backend/tools/architecture/` para `tools/architecture/`, e `backend/.claude/rules/` para `.claude/rules/`.
-- `frontend` (aipensa-web, marketplace_api, marketplace_front, aipensadelivery/app): copia as regras de `common/rules/` e `frontend/tools/standards/` para `tools/standards/`. O `eslint.config.mjs` do repo espalha `standardsConfig`.
+A repo only needs a `.claude/settings.json` that registers the marketplace and enables the plugin:
 
-Repos e perfis ficam em `repos.json`. Arquivos locais de cada repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` e specs que dependem do manifesto) nunca são sobrescritos.
+```json
+{
+  "extraKnownMarketplaces": {
+    "vemos": { "source": { "source": "github", "repo": "vemos-hub/claude-plugins" } }
+  },
+  "enabledPlugins": { "vemos-standards@vemos": true }
+}
+```
 
-## Regras
+## Profiles (optional)
 
-- `no-comments`: sem comentário no código.
-- `single-condition`: uma condição por `if`, ternário e laço; várias viram uma `const` `is`/`has`/`should`/`can` montada com `[a, b].every(Boolean)` ou `.some(Boolean)`.
-- `object-as-interface`: formato de objeto é `interface` nomeada; `type` só para união, literal e alias.
+To also enforce the rules in a repo's own lint and pre-commit, for commits made without Claude, sync a profile. Repos and profiles live in `repos.json`. `scripts/sync.mjs` copies the files into each repo, so builds and deploys do not depend on this repo.
 
-O backend soma limites de tamanho, boundaries entre módulos, jscpd e o pre-commit.
+- `backend` (aipensa Express services): copies `common/` and `backend/tools/architecture/` to `tools/architecture/`, and `backend/.claude/rules/` to `.claude/rules/`.
+- `frontend` (aipensa-web, marketplace_api, marketplace_front, aipensadelivery/app): copies the rules in `common/rules/` and `frontend/tools/standards/` to `tools/standards/`. The repo's `eslint.config.mjs` spreads `standardsConfig`, and `npm install` installs the pre-commit hook through `prepare`.
 
-## Mudar uma regra
+Local files of each repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` and specs that depend on the module manifest) are never overwritten.
 
-1. Altere aqui, com spec, e rode `npm test` e `npm run lint`.
-2. Para cada repo, a partir da `develop`: `node scripts/sync.mjs --repo <nome> --into <checkout>`.
-3. Regra nova gera violação no código antigo: congele no baseline do próprio commit.
-   - backend: `eslint --config tools/architecture/eslint.config.mjs --suppressions-location tools/architecture/suppressions.json --suppress-rule architecture/<regra> src scripts tools/architecture`
-   - frontend: `eslint <alvos do lint> --suppressions-location tools/standards/suppressions.json --suppress-rule standards/<regra>`
-4. Abra o PR para a `develop` de cada repo.
+## Rules
 
-`node scripts/sync.mjs --repo <nome> --into <checkout> --check` lista o que divergiu do padrão.
+- `no-comments`: no comments in code. On the backend it is part of the full lint, with its baseline; on the frontend it is a changed-line rule like the other two.
+- `single-condition`: one condition per `if`, ternary and loop; several conditions become a `const` named `is`/`has`/`should`/`can`, built with `[a, b].every(Boolean)` or `.some(Boolean)`.
+- `object-as-interface`: an object shape is a named `interface`; `type` only for unions, literals and aliases.
+
+New rules have no baseline. They are listed in `changedLineRules` and enforced only on the lines a branch or commit changes, so legacy code does not block anyone.
+
+The backend profile adds size limits, module boundaries, jscpd and its pre-commit.
+
+## Changing a rule
+
+1. Change it here, with a spec, and run `npm test` and `npm run lint`.
+2. For each repo, from `develop`: `node scripts/sync.mjs --repo <name> --into <checkout>`.
+3. A new rule goes into `changedLineRules` (`backend/tools/architecture/rules.mjs` or `frontend/tools/standards/config.mjs`).
+4. Open the PR to each repo's `develop`.
+
+`node scripts/sync.mjs --repo <name> --into <checkout> --check` lists what drifted from the standard.
