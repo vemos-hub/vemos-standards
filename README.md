@@ -35,7 +35,7 @@ A repo only needs a `.claude/settings.json` that registers the marketplace and e
 To also enforce the rules in a repo's own lint and pre-commit, for commits made without Claude, sync a profile. Repos and profiles live in `repos.json`. `scripts/sync.mjs` copies the files into each repo, so builds and deploys do not depend on this repo.
 
 - `backend` (aipensa Express services): copies `common/` and `backend/tools/architecture/` to `tools/architecture/`, and `backend/.claude/rules/` to `.claude/rules/`.
-- `frontend` (aipensa-web, marketplace_api, marketplace_front, aipensadelivery/app): copies the rules in `common/rules/` and `frontend/tools/standards/` to `tools/standards/`. The repo's `eslint.config.mjs` spreads `standardsConfig`, and `npm install` installs the pre-commit hook through `prepare`.
+- `frontend` (aipensa-web, aipensadelivery/app): copies the rules in `common/rules/` and `frontend/tools/standards/` to `tools/standards/`. The repo's `eslint.config.mjs` spreads `standardsConfig`, and `npm install` installs the pre-commit hook through `prepare`.
 
 Local files of each repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` and specs that depend on the module manifest) are never overwritten.
 
