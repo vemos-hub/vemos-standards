@@ -6,6 +6,11 @@ const conditionChain = code => ({
   errors: [{ messageId: "conditionChain" }]
 });
 
+const unnamedCombination = code => ({
+  code,
+  errors: [{ messageId: "unnamedCombination" }]
+});
+
 const namedChain = code => ({ code, errors: [{ messageId: "namedChain" }] });
 
 createRuleTester().run("architecture/single-condition", singleCondition, {
@@ -13,6 +18,7 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     "if (isReady) start();",
     "const isReady = [hasOrder, !isClosed].every(Boolean);\nif (isReady) start();",
     "const canRetry = [isTimeout, isNetwork].some(Boolean);",
+    "if (items.every(isValid)) save();",
     "const label = isPaid ? 'paid' : 'open';",
     "while (hasNext) next();",
     "const name = user.name ?? fallback;",
@@ -30,6 +36,9 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     conditionChain("while (hasNext && isRunning) next();"),
     conditionChain("do { next(); } while (hasNext || isForced);"),
     conditionChain("for (let index = 0; index < size && isRunning; index++) step();"),
+    unnamedCombination("if ([hasOrder, isPaid].every(Boolean)) ship();"),
+    unnamedCombination("const label = [isPaid, isSent].some(Boolean) ? 'done' : 'open';"),
+    unnamedCombination("while (![hasNext, isRunning].every(Boolean)) wait();"),
     namedChain("const isReady = hasOrder && !isClosed;"),
     namedChain("const shouldNotify = isNew || isChanged;"),
     namedChain("let canSend = !(isMuted || isBlocked);"),
