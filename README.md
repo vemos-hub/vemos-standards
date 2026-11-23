@@ -12,7 +12,7 @@ claude plugin install vemos-standards@vemos
 ```
 
 - `skills/code-style-web` and `skills/code-style-backend`: general UI and Node service conventions.
-- `hooks/hooks.json`: before every Edit/Write is applied, `scripts/checkEdit.mjs` builds the resulting file, runs `no-comments`, `single-condition` and `object-as-interface` on the text the edit writes, and refuses the edit when it violates them (PreToolUse, exit 2), so a violating file is never written. It only runs in repos whose `origin` is under vemos-hub. In repos that ship `tools/architecture/check.mjs`, which already enforces `no-comments` in its own hook, it checks only the other two rules.
+- `hooks/hooks.json`: before every Edit/Write is applied, `scripts/checkEdit.mjs` builds the resulting file, runs `no-comments`, `single-condition` and `object-as-interface` on the text the edit writes, and refuses the edit when it violates them (PreToolUse, exit 2), so a violating file is never written. A PostToolUse pass on Edit re-checks the written file for edits the pre-check could not rebuild (for example CRLF files). It only runs in repos whose `origin` is under vemos-hub. In repos that ship `tools/architecture/check.mjs`, which already enforces `no-comments` in its own hook, it checks only the other two rules.
 - The hook uses the plugin's own `eslint` and `typescript-eslint`, which Claude Code installs from `package-lock.json` with the plugin, so it never touches the repo.
 
 The marketplace installs from `main`; a change reaches developers after the `develop -> main` PR.

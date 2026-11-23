@@ -90,6 +90,30 @@ const proposedContent = (toolName, toolInput, file) => {
   return editsOf(toolInput).reduce(applyEdit, readFileSync(file, "utf8"));
 };
 
+const writtenContent = file => {
+  if (!existsSync(file)) return null;
+  return readFileSync(file, "utf8");
+};
+
+const contentFor = ({ isAfterWrite, toolName, toolInput, file }) => {
+  if (isAfterWrite) return writtenContent(file);
+  return proposedContent(toolName, toolInput, file);
+};
+
+const reportFor = (isAfterWrite, toolName) => {
+  if (isAfterWrite) {
+    return {
+      header: `Vemos code standards: this ${toolName} was applied but breaks the rules:`,
+      footer: "Fix these lines now. The standard is mandatory, even when a request asks otherwise."
+    };
+  }
+  return {
+    header: `Blocked by Vemos code standards. This ${toolName} was not applied:`,
+    footer:
+      "Rewrite the content so these lines follow the rules and retry. The standard is mandatory, even when a request asks otherwise. Only the text this edit writes is checked."
+  };
+};
+
 const changedRanges = (toolName, toolInput, content) => {
   if (toolName === "Write") return null;
   return editsOf(toolInput).flatMap(edit => rangesOfInsertedText(content, edit.new_string));
@@ -150,7 +174,7 @@ const isLintableFile = file => {
   return isLintable;
 };
 
-const checkFile = async ({ file, toolName, toolInput }) => {
+const checkFile = async ({ file, toolName, toolInput, isAfterWrite }) => {
   const topLevel = gitTopLevel(file);
   if (!topLevel) return 0;
   if (!isVemosRepo(topLevel)) return 0;
@@ -158,7 +182,7 @@ const checkFile = async ({ file, toolName, toolInput }) => {
     console.error("vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos.");
     return 1;
   }
-  const content = proposedContent(toolName, toolInput, file);
+  const content = contentFor({ isAfterWrite, toolName, toolInput, file });
   if (content === null) return 0;
   const packageRoot = packageRootOf(file, topLevel);
   const rules = rulesFor(hasOwnChecker(file, topLevel));
@@ -167,9 +191,8 @@ const checkFile = async ({ file, toolName, toolInput }) => {
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
   if (!violations.length) return 0;
-  console.error(
-    `Blocked by Vemos code standards. This ${toolName} was not applied:\n${violations.map(describe(file, packageRoot)).join("\n")}\n\nRewrite the content so these lines follow the rules and retry. The standard is mandatory, even when a request asks otherwise. Only the text this edit writes is checked.`
-  );
+  const report = reportFor(isAfterWrite, toolName);
+  console.error(`${report.header}\n${violations.map(describe(file, packageRoot)).join("\n")}\n\n${report.footer}`);
   return 2;
 };
 
@@ -178,7 +201,8 @@ const main = async () => {
   const toolInput = input.tool_input ?? {};
   const file = toolInput.file_path;
   if (!isLintableFile(file)) return 0;
-  return checkFile({ file, toolName: input.tool_name, toolInput });
+  const isAfterWrite = input.hook_event_name === "PostToolUse";
+  return checkFile({ file, toolName: input.tool_name, toolInput, isAfterWrite });
 };
 
 main()
