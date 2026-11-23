@@ -8,7 +8,7 @@ export const changedLineRules = {
 
 export const standardsConfig = [
   {
-    files: ["**/*.{ts,tsx,js,jsx,mjs}"],
+    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs}"],
     plugins: { standards }
   }
 ];

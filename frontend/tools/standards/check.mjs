@@ -41,14 +41,35 @@ const toRange = ([, start, count]) => {
   return { first, last: first + size - 1 };
 };
 
-const isNewFile = file => {
-  const lookup = run("git", ["cat-file", "-e", `HEAD:./${file}`]);
-  return lookup.status !== 0;
+const existsInHead = file => run("git", ["cat-file", "-e", `HEAD:./${file}`]).status === 0;
+
+const stagedRenameSources = () => {
+  const renames = succeeded(
+    run("git", ["diff", "--cached", "-M", "--name-status", "--relative", "--diff-filter=R", "-z"]),
+    "git diff"
+  );
+  const fields = renames.stdout.split("\0").filter(Boolean);
+  const entries = Array.from({ length: fields.length / 3 }, (_, index) => [
+    fields[index * 3 + 2],
+    fields[index * 3 + 1]
+  ]);
+  return new Map(entries);
 };
 
-const stagedChangedRanges = file => {
-  if (isNewFile(file)) return null;
-  const diff = succeeded(run("git", ["diff", "--cached", "--no-color", "--no-ext-diff", "-U0", "--", file]), "git diff");
+const comparedPaths = (file, renameSources) => {
+  if (existsInHead(file)) return [file];
+  const source = renameSources.get(file);
+  if (!source) return null;
+  return [source, file];
+};
+
+const stagedChangedRanges = (file, renameSources) => {
+  const paths = comparedPaths(file, renameSources);
+  if (paths === null) return null;
+  const diff = succeeded(
+    run("git", ["diff", "--cached", "-M", "--no-color", "--no-ext-diff", "-U0", "--", ...paths]),
+    "git diff"
+  );
   return diff.stdout
     .split("\n")
     .map(line => hunkHeader.exec(line))
@@ -95,11 +116,16 @@ const lintStaged = file => {
   return parseReport(lint, file);
 };
 
+const isMerging = () => {
+  const mergeHead = run("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+  return mergeHead.status === 0;
+};
+
 const describe = file => message =>
   `${file}:${message.line}:${message.column} ${message.ruleId} ${message.message}`;
 
-const standardsViolations = (file, report) => {
-  const ranges = stagedChangedRanges(file);
+const standardsViolations = (file, report, renameSources) => {
+  const ranges = stagedChangedRanges(file, renameSources);
   return report.flatMap(({ messages }) =>
     messages
       .filter(message => Object.hasOwn(changedLineRules, message.ruleId ?? ""))
@@ -113,7 +139,11 @@ const main = () => {
     console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
     return 0;
   }
-  const violations = stagedFiles().flatMap(file => standardsViolations(file, lintStaged(file)));
+  if (isMerging()) return 0;
+  const renameSources = stagedRenameSources();
+  const violations = stagedFiles().flatMap(file =>
+    standardsViolations(file, lintStaged(file), renameSources)
+  );
   if (!violations.length) return 0;
   console.error(
     `${violations.join("\n")}\n\nCode standards live in vemos-hub/vemos-standards. Only the lines this commit changes are checked.`

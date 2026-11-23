@@ -28,7 +28,7 @@ Local files of each repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressio
 
 ## Rules
 
-- `no-comments`: no comments in code. Already part of the backend lint, with its baseline.
+- `no-comments`: no comments in code. On the backend it is part of the full lint, with its baseline; on the frontend it is a changed-line rule like the other two.
 - `single-condition`: one condition per `if`, ternary and loop; several conditions become a `const` named `is`/`has`/`should`/`can`, built with `[a, b].every(Boolean)` or `.some(Boolean)`.
 - `object-as-interface`: an object shape is a named `interface`; `type` only for unions, literals and aliases.
 
