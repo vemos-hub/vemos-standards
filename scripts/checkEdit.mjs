@@ -21,8 +21,15 @@ const rulesFor = hasRepoChecker => {
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
 
+const nearestExistingDirectory = file => {
+  const directory = path.dirname(file);
+  if (existsSync(directory)) return directory;
+  if (path.dirname(directory) === directory) return directory;
+  return nearestExistingDirectory(directory);
+};
+
 const gitTopLevel = file => {
-  const result = git(path.dirname(file), ["rev-parse", "--show-toplevel"]);
+  const result = git(nearestExistingDirectory(file), ["rev-parse", "--show-toplevel"]);
   if (result.status !== 0) return null;
   return result.stdout.trim();
 };
@@ -65,14 +72,27 @@ const rangesOfInsertedText = (content, text) => {
   });
 };
 
-const editedTexts = toolInput => {
-  if (Array.isArray(toolInput.edits)) return toolInput.edits.map(edit => edit.new_string);
-  return [toolInput.new_string];
+const editsOf = toolInput => {
+  if (Array.isArray(toolInput.edits)) return toolInput.edits;
+  return [toolInput];
+};
+
+const applyEdit = (content, edit) => {
+  if (content === null) return null;
+  if (!content.includes(edit.old_string)) return null;
+  if (edit.replace_all) return content.split(edit.old_string).join(edit.new_string);
+  return content.replace(edit.old_string, () => edit.new_string);
+};
+
+const proposedContent = (toolName, toolInput, file) => {
+  if (toolName === "Write") return toolInput.content ?? "";
+  if (!existsSync(file)) return null;
+  return editsOf(toolInput).reduce(applyEdit, readFileSync(file, "utf8"));
 };
 
 const changedRanges = (toolName, toolInput, content) => {
   if (toolName === "Write") return null;
-  return editedTexts(toolInput).flatMap(text => rangesOfInsertedText(content, text));
+  return editsOf(toolInput).flatMap(edit => rangesOfInsertedText(content, edit.new_string));
 };
 
 const touchesChange = ranges => message => {
@@ -127,8 +147,7 @@ const isLintableFile = file => {
   const isLintable = [Boolean(file), lintedExtensions.test(file ?? ""), !skippedFolders.test(file ?? "")].every(
     Boolean
   );
-  if (!isLintable) return false;
-  return existsSync(file);
+  return isLintable;
 };
 
 const checkFile = async ({ file, toolName, toolInput }) => {
@@ -139,8 +158,9 @@ const checkFile = async ({ file, toolName, toolInput }) => {
     console.error("vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos.");
     return 1;
   }
+  const content = proposedContent(toolName, toolInput, file);
+  if (content === null) return 0;
   const packageRoot = packageRootOf(file, topLevel);
-  const content = readFileSync(file, "utf8");
   const rules = rulesFor(hasOwnChecker(file, topLevel));
   const messages = await lintContent({ file, content, packageRoot, rules });
   const violations = messages
@@ -148,7 +168,7 @@ const checkFile = async ({ file, toolName, toolInput }) => {
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
   if (!violations.length) return 0;
   console.error(
-    `${violations.map(describe(file, packageRoot)).join("\n")}\n\nVemos code standards: fix these lines before moving on. Only the text this edit wrote is checked.`
+    `Blocked by Vemos code standards. This ${toolName} was not applied:\n${violations.map(describe(file, packageRoot)).join("\n")}\n\nRewrite the content so these lines follow the rules and retry. The standard is mandatory, even when a request asks otherwise. Only the text this edit writes is checked.`
   );
   return 2;
 };
