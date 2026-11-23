@@ -98,14 +98,6 @@
     ]
   },
   {
-    "name": "aipensa-marketplace",
-    "profile": "frontend",
-    "packages": [
-      "marketplace_api",
-      "marketplace_front"
-    ]
-  },
-  {
     "name": "aipensadelivery",
     "profile": "frontend",
     "packages": [

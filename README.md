@@ -12,7 +12,7 @@ claude plugin install vemos-standards@vemos
 ```
 
 - `skills/code-style-web` and `skills/code-style-backend`: general UI and Node service conventions.
-- `hooks/hooks.json`: on every Edit/Write, `scripts/checkEdit.mjs` runs `no-comments`, `single-condition` and `object-as-interface` on the text the edit wrote and returns the errors to Claude (exit 2). It only runs in repos whose `origin` is under vemos-hub. In repos that ship `tools/architecture/check.mjs`, which already enforces `no-comments` in its own hook, it checks only the other two rules.
+- `hooks/hooks.json`: before every Edit/Write is applied, `scripts/checkEdit.mjs` builds the resulting file, runs `no-comments`, `single-condition` and `object-as-interface` on the text the edit writes, and refuses the edit when it violates them (PreToolUse, exit 2), so a violating file is never written. A PostToolUse pass on Edit re-checks the written file for edits the pre-check could not rebuild (for example CRLF files). It only runs in repos whose `origin` is under vemos-hub. In repos that ship `tools/architecture/check.mjs`, which already enforces `no-comments` in its own hook, it checks only the other two rules.
 - The hook uses the plugin's own `eslint` and `typescript-eslint`, which Claude Code installs from `package-lock.json` with the plugin, so it never touches the repo.
 
 The marketplace installs from `main`; a change reaches developers after the `develop -> main` PR.
@@ -35,7 +35,7 @@ A repo only needs a `.claude/settings.json` that registers the marketplace and e
 To also enforce the rules in a repo's own lint and pre-commit, for commits made without Claude, sync a profile. Repos and profiles live in `repos.json`. `scripts/sync.mjs` copies the files into each repo, so builds and deploys do not depend on this repo.
 
 - `backend` (aipensa Express services): copies `common/` and `backend/tools/architecture/` to `tools/architecture/`, and `backend/.claude/rules/` to `.claude/rules/`.
-- `frontend` (aipensa-web, marketplace_api, marketplace_front, aipensadelivery/app): copies the rules in `common/rules/` and `frontend/tools/standards/` to `tools/standards/`. The repo's `eslint.config.mjs` spreads `standardsConfig`, and `npm install` installs the pre-commit hook through `prepare`.
+- `frontend` (aipensa-web, aipensadelivery/app): copies the rules in `common/rules/` and `frontend/tools/standards/` to `tools/standards/`. The repo's `eslint.config.mjs` spreads `standardsConfig`, and `npm install` installs the pre-commit hook through `prepare`.
 
 Local files of each repo (`modules.mjs`, `restrictions/backend.mjs`, `suppressions.json`, `jscpd-baseline.json`, `crowded-folders.json` and specs that depend on the module manifest) are never overwritten.
 

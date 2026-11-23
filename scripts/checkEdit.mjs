@@ -21,8 +21,15 @@ const rulesFor = hasRepoChecker => {
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
 
+const nearestExistingDirectory = file => {
+  const directory = path.dirname(file);
+  if (existsSync(directory)) return directory;
+  if (path.dirname(directory) === directory) return directory;
+  return nearestExistingDirectory(directory);
+};
+
 const gitTopLevel = file => {
-  const result = git(path.dirname(file), ["rev-parse", "--show-toplevel"]);
+  const result = git(nearestExistingDirectory(file), ["rev-parse", "--show-toplevel"]);
   if (result.status !== 0) return null;
   return result.stdout.trim();
 };
@@ -65,14 +72,51 @@ const rangesOfInsertedText = (content, text) => {
   });
 };
 
-const editedTexts = toolInput => {
-  if (Array.isArray(toolInput.edits)) return toolInput.edits.map(edit => edit.new_string);
-  return [toolInput.new_string];
+const editsOf = toolInput => {
+  if (Array.isArray(toolInput.edits)) return toolInput.edits;
+  return [toolInput];
+};
+
+const applyEdit = (content, edit) => {
+  if (content === null) return null;
+  if (!content.includes(edit.old_string)) return null;
+  if (edit.replace_all) return content.split(edit.old_string).join(edit.new_string);
+  return content.replace(edit.old_string, () => edit.new_string);
+};
+
+const proposedContent = (toolName, toolInput, file) => {
+  if (toolName === "Write") return toolInput.content ?? "";
+  if (!existsSync(file)) return null;
+  return editsOf(toolInput).reduce(applyEdit, readFileSync(file, "utf8"));
+};
+
+const writtenContent = file => {
+  if (!existsSync(file)) return null;
+  return readFileSync(file, "utf8");
+};
+
+const contentFor = ({ isAfterWrite, toolName, toolInput, file }) => {
+  if (isAfterWrite) return writtenContent(file);
+  return proposedContent(toolName, toolInput, file);
+};
+
+const reportFor = (isAfterWrite, toolName) => {
+  if (isAfterWrite) {
+    return {
+      header: `Vemos code standards: this ${toolName} was applied but breaks the rules:`,
+      footer: "Fix these lines now. The standard is mandatory, even when a request asks otherwise."
+    };
+  }
+  return {
+    header: `Blocked by Vemos code standards. This ${toolName} was not applied:`,
+    footer:
+      "Rewrite the content so these lines follow the rules and retry. The standard is mandatory, even when a request asks otherwise. Only the text this edit writes is checked."
+  };
 };
 
 const changedRanges = (toolName, toolInput, content) => {
   if (toolName === "Write") return null;
-  return editedTexts(toolInput).flatMap(text => rangesOfInsertedText(content, text));
+  return editsOf(toolInput).flatMap(edit => rangesOfInsertedText(content, edit.new_string));
 };
 
 const touchesChange = ranges => message => {
@@ -127,11 +171,10 @@ const isLintableFile = file => {
   const isLintable = [Boolean(file), lintedExtensions.test(file ?? ""), !skippedFolders.test(file ?? "")].every(
     Boolean
   );
-  if (!isLintable) return false;
-  return existsSync(file);
+  return isLintable;
 };
 
-const checkFile = async ({ file, toolName, toolInput }) => {
+const checkFile = async ({ file, toolName, toolInput, isAfterWrite }) => {
   const topLevel = gitTopLevel(file);
   if (!topLevel) return 0;
   if (!isVemosRepo(topLevel)) return 0;
@@ -139,17 +182,17 @@ const checkFile = async ({ file, toolName, toolInput }) => {
     console.error("vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos.");
     return 1;
   }
+  const content = contentFor({ isAfterWrite, toolName, toolInput, file });
+  if (content === null) return 0;
   const packageRoot = packageRootOf(file, topLevel);
-  const content = readFileSync(file, "utf8");
   const rules = rulesFor(hasOwnChecker(file, topLevel));
   const messages = await lintContent({ file, content, packageRoot, rules });
   const violations = messages
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
   if (!violations.length) return 0;
-  console.error(
-    `${violations.map(describe(file, packageRoot)).join("\n")}\n\nVemos code standards: fix these lines before moving on. Only the text this edit wrote is checked.`
-  );
+  const report = reportFor(isAfterWrite, toolName);
+  console.error(`${report.header}\n${violations.map(describe(file, packageRoot)).join("\n")}\n\n${report.footer}`);
   return 2;
 };
 
@@ -158,7 +201,8 @@ const main = async () => {
   const toolInput = input.tool_input ?? {};
   const file = toolInput.file_path;
   if (!isLintableFile(file)) return 0;
-  return checkFile({ file, toolName: input.tool_name, toolInput });
+  const isAfterWrite = input.hook_event_name === "PostToolUse";
+  return checkFile({ file, toolName: input.tool_name, toolInput, isAfterWrite });
 };
 
 main()
