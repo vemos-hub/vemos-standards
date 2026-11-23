@@ -94,7 +94,7 @@ const main = () => {
   );
   if (!violations.length) return 0;
   console.error(
-    `${violations.join("\n")}\n\nCode standards live in vemos-hub/aipensa-standards. Fix new code; existing code stays frozen in ${suppressionsPath}.`
+    `${violations.join("\n")}\n\nCode standards live in vemos-hub/vemos-standards. Fix new code; existing code stays frozen in ${suppressionsPath}.`
   );
   return 1;
 };

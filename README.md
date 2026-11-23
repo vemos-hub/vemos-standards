@@ -1,6 +1,6 @@
-# aipensa-standards
+# vemos-standards
 
-Fonte única do padrão de código dos repos aipensa. Os arquivos ficam copiados dentro de cada repo, então build e deploy não dependem deste repo.
+Fonte única do padrão de código da Vemos. Os arquivos ficam copiados dentro de cada repo, então build e deploy não dependem deste repo.
 
 ## Perfis
 
