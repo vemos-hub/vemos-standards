@@ -67,7 +67,7 @@ const readPreviousManaged = versionFile => {
 
 const assertCleanStandards = () => {
   const pending = gitInStandards("status", "--porcelain").trim();
-  if (pending) throw new Error("aipensa-standards has uncommitted changes; commit before syncing");
+  if (pending) throw new Error("vemos-standards has uncommitted changes; commit before syncing");
 };
 
 const assertPackageExists = target => {
@@ -81,14 +81,14 @@ const reportDrift = (label, drifted, stale) => {
     console.log(`${label}: in sync`);
     return 0;
   }
-  console.error(`${label}: ${problems.length} files out of aipensa-standards`);
+  console.error(`${label}: ${problems.length} files out of vemos-standards`);
   problems.forEach(problem => console.error(`  ${problem}`));
   return 1;
 };
 
 const writeVersion = (versionFile, files) => {
   const version = {
-    source: "vemos-hub/aipensa-standards",
+    source: "vemos-hub/vemos-standards",
     commit: gitInStandards("rev-parse", "--short", "HEAD").trim(),
     files
   };

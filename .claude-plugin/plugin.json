@@ -1,0 +1,9 @@
+{
+  "name": "vemos-standards",
+  "displayName": "Vemos code standards",
+  "description": "Vemos coding conventions for web and backend, with a hook that lints every edit against the Vemos rules.",
+  "author": {
+    "name": "Vemos"
+  },
+  "repository": "https://github.com/vemos-hub/vemos-standards"
+}
