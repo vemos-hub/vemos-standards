@@ -6,19 +6,25 @@ const isSameLine = (left, right) => left.loc.end.line === right.loc.start.line;
 
 const lineBreakFix = (fixer, range, indent) => fixer.replaceTextRange(range, `\n${indent}`);
 
+const docs = {
+  description: "An object literal opens on its own line: one property per line, braces apart"
+};
+
+const messages = {
+  inlineObject:
+    "Break this object: one property per line, with the opening and closing braces on lines of their own."
+};
+
+const meta = {
+  type: "layout",
+  fixable: "whitespace",
+  docs,
+  schema: [],
+  messages
+};
+
 const expandedObject = {
-  meta: {
-    type: "layout",
-    fixable: "whitespace",
-    docs: {
-      description: "An object literal opens on its own line: one property per line, braces apart"
-    },
-    schema: [],
-    messages: {
-      inlineObject:
-        "Break this object: one property per line, with the opening and closing braces on lines of their own."
-    }
-  },
+  meta,
   create(context) {
     const sourceCode = context.sourceCode;
     const gapsOf = node => {

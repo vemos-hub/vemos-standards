@@ -11,15 +11,21 @@ export const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 export const inRepo = relativePath => path.join(repoRoot, relativePath);
 
+const ecmaFeatures = {
+  jsx: true
+};
+
+const parserOptions = {
+  ecmaFeatures
+};
+
+const languageOptions = {
+  parser: tseslint.parser,
+  parserOptions
+};
+
 const testerConfig = {
-  languageOptions: {
-    parser: tseslint.parser,
-    parserOptions: {
-      ecmaFeatures: {
-        jsx: true
-      }
-    }
-  }
+  languageOptions
 };
 
 export const createRuleTester = () => new RuleTester(testerConfig);

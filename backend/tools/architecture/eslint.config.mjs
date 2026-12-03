@@ -11,28 +11,36 @@ import * as rules from "./rules.mjs";
 
 assertValidManifest("serviceModules", serviceModules);
 
+const languageOptions = {
+  parser: tseslint.parser
+};
+
+const linterOptions = {
+  noInlineConfig: true,
+  reportUnusedDisableDirectives: "off"
+};
+
+const plugins = {
+  architecture,
+  sonarjs,
+  "import-x": importX,
+  "@typescript-eslint": tseslint.plugin
+};
+
+const baseRules = {
+  ...rules.readabilityRules,
+  ...rules.redundancyRules,
+  ...rules.structureRules
+};
+
 export default defineConfig([
   globalIgnores(paths.ignoredPaths),
   {
     files: paths.sourceFiles,
-    languageOptions: {
-      parser: tseslint.parser
-    },
-    linterOptions: {
-      noInlineConfig: true,
-      reportUnusedDisableDirectives: "off"
-    },
-    plugins: {
-      architecture,
-      sonarjs,
-      "import-x": importX,
-      "@typescript-eslint": tseslint.plugin
-    },
-    rules: {
-      ...rules.readabilityRules,
-      ...rules.redundancyRules,
-      ...rules.structureRules
-    }
+    languageOptions,
+    linterOptions,
+    plugins,
+    rules: baseRules
   },
   {
     files: paths.sourceFiles,

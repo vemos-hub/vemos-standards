@@ -54,9 +54,8 @@ export const unitLayerGlobs = (unitsRoot, layer) => [
   `${unitsRoot}/*/*/${layer}/**`
 ];
 
-export const restrictionSet = (files, rule) => ({
-  files,
-  rules: {
+export const restrictionSet = (files, rule) => {
+  const rules = {
     "@typescript-eslint/no-restricted-imports": [
       "error",
       {
@@ -64,5 +63,9 @@ export const restrictionSet = (files, rule) => ({
       }
     ],
     "no-restricted-syntax": ["error", ...rule.syntax]
-  }
-});
+  };
+  return {
+    files,
+    rules
+  };
+};

@@ -42,43 +42,51 @@ const booleanNameOf = target => {
   return booleanName.test(name) ? name : null;
 };
 
+const docs = {
+  description:
+    "One condition per if, ternary and loop; several conditions become a named const built with every/some"
+};
+
+const messages = {
+  conditionChain:
+    "One condition per {{statement}}. Move the conditions into a const named is/has/should/can, built as [a, b].every(Boolean) or [a, b].some(Boolean), and test only that name.",
+  unnamedCombination:
+    "Name this combination: const is/has/should/can = [a, b].every(Boolean) on its own line, then test only that name in the {{statement}}.",
+  namedChain:
+    "Build {{name}} as [a, b].every(Boolean) or [a, b].some(Boolean), not chained with &&/||."
+};
+
+const meta = {
+  type: "suggestion",
+  docs,
+  schema: [],
+  messages
+};
+
 const singleCondition = {
-  meta: {
-    type: "suggestion",
-    docs: {
-      description:
-        "One condition per if, ternary and loop; several conditions become a named const built with every/some"
-    },
-    schema: [],
-    messages: {
-      conditionChain:
-        "One condition per {{statement}}. Move the conditions into a const named is/has/should/can, built as [a, b].every(Boolean) or [a, b].some(Boolean), and test only that name.",
-      unnamedCombination:
-        "Name this combination: const is/has/should/can = [a, b].every(Boolean) on its own line, then test only that name in the {{statement}}.",
-      namedChain:
-        "Build {{name}} as [a, b].every(Boolean) or [a, b].some(Boolean), not chained with &&/||."
-    }
-  },
+  meta,
   create(context) {
     const checkTest = node => {
       if (isInlineCombination(node.test)) {
+        const data = {
+          statement: statementLabels[node.type]
+        };
         const combinationProblem = {
           node: node.test,
           messageId: "unnamedCombination",
-          data: {
-            statement: statementLabels[node.type]
-          }
+          data
         };
         context.report(combinationProblem);
         return;
       }
       if (!isChain(node.test)) return;
+      const data = {
+        statement: statementLabels[node.type]
+      };
       const chainProblem = {
         node: node.test,
         messageId: "conditionChain",
-        data: {
-          statement: statementLabels[node.type]
-        }
+        data
       };
       context.report(chainProblem);
     };
@@ -86,12 +94,13 @@ const singleCondition = {
       const name = booleanNameOf(target);
       const isChainedBoolean = [Boolean(name), isChain(value)].every(Boolean);
       if (!isChainedBoolean) return;
+      const data = {
+        name
+      };
       const namedChainProblem = {
         node: value,
         messageId: "namedChain",
-        data: {
-          name
-        }
+        data
       };
       context.report(namedChainProblem);
     };

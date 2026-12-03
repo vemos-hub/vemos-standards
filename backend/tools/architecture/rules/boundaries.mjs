@@ -37,15 +37,19 @@ const sourceOf = node => {
 
 const isRequireCall = node => node.callee.type === "Identifier" && node.callee.name === "require";
 
+const docs = {
+  description: "Boundaries between modules, layers, kernel, clients, schema and composition"
+};
+
+const meta = {
+  type: "problem",
+  docs,
+  schema: [],
+  messages
+};
+
 export default {
-  meta: {
-    type: "problem",
-    docs: {
-      description: "Boundaries between modules, layers, kernel, clients, schema and composition"
-    },
-    schema: [],
-    messages
-  },
+  meta,
   create(context) {
     const importer = classify(repoRoot, context.physicalFilename);
     if (!importer) return {};

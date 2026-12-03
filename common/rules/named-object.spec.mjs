@@ -1,14 +1,18 @@
-import objectArgument from "./object-argument.mjs";
+import namedObject from "./named-object.mjs";
 import { createRuleTester } from "../testing.mjs";
 
-const inline = code => ({
+const reported = messageId => code => ({
   code,
   errors: [
     {
-      messageId: "inlineArgument"
+      messageId
     }
   ]
 });
+
+const inline = reported("inlineArgument");
+
+const nested = reported("inlineProperty");
 
 const cases = {
   valid: [
@@ -16,7 +20,9 @@ const cases = {
     "const sizes = orders.map(order => ({\n  id: order.id\n}));",
     "createPost.mutate(params, { onSuccess, onError });",
     "const mutation = useCreatePost({ onSuccess });",
-    "const order = {\n  customer: {\n    name\n  }\n};",
+    "const customer = {\n  name\n};\nconst order = {\n  customer\n};",
+    "const order = {\n  items: [first, second],\n  total: sum(items)\n};",
+    "const order = {\n  build() {\n    return 1;\n  }\n};",
     "const view = <Box sx={{\n  padding: 2\n}} />;",
     "const empty = build();"
   ],
@@ -27,8 +33,11 @@ const cases = {
     inline("send({\n  id\n} as Payload);"),
     inline("const total = items.reduce(sum, {});"),
     inline("createPost.mutate(params, {\n  onSuccess: post => navigate(post.id)\n});"),
-    inline("run({ onSuccess, id });")
+    inline("run({ onSuccess, id });"),
+    nested("const order = {\n  customer: {\n    name\n  }\n};"),
+    nested("const order = {\n  customer: {} as Customer\n};"),
+    nested("const order = {\n  callbacks: {\n    onSuccess,\n    id\n  }\n};")
   ]
 };
 
-createRuleTester().run("standards/object-argument", objectArgument, cases);
+createRuleTester().run("standards/named-object", namedObject, cases);

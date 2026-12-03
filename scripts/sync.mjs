@@ -70,19 +70,27 @@ const creationOptions = {
   recursive: true
 };
 
+const repoOption = {
+  type: "string"
+};
+
+const intoOption = {
+  type: "string"
+};
+
+const checkOption = {
+  type: "boolean",
+  default: false
+};
+
+const options = {
+  repo: repoOption,
+  into: intoOption,
+  check: checkOption
+};
+
 const argumentOptions = {
-  options: {
-    repo: {
-      type: "string"
-    },
-    into: {
-      type: "string"
-    },
-    check: {
-      type: "boolean",
-      default: false
-    }
-  }
+  options
 };
 
 const gitInStandards = (...args) =>

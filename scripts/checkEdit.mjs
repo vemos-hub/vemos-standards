@@ -13,7 +13,7 @@ const sharedRules = {
   "vemos/expanded-object": "error",
   "vemos/line-width": "error",
   "vemos/no-destructuring": "error",
-  "vemos/object-argument": "error",
+  "vemos/named-object": "error",
   "vemos/single-condition": "error",
   "vemos/object-as-interface": "error"
 };
@@ -168,23 +168,27 @@ const hasLinter = () => {
 
 const lintContent = async lintInput => {
   const linter = loadLinter();
+  const ecmaFeatures = {
+    jsx: true
+  };
+  const parserOptions = {
+    ecmaFeatures
+  };
+  const languageOptions = {
+    parser: linter.parser,
+    parserOptions
+  };
+  const plugins = {
+    vemos: standardsPlugin
+  };
   const eslintOptions = {
     cwd: lintInput.packageRoot,
     overrideConfigFile: true,
     overrideConfig: [
       {
         files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
-        languageOptions: {
-          parser: linter.parser,
-          parserOptions: {
-            ecmaFeatures: {
-              jsx: true
-            }
-          }
-        },
-        plugins: {
-          vemos: standardsPlugin
-        },
+        languageOptions,
+        plugins,
         rules: lintInput.rules
       }
     ]

@@ -19,18 +19,24 @@ const isComponentProps = pattern => {
   return componentName.test(functionName(owner));
 };
 
+const docs = {
+  description: "Objects are read through their name, never destructured"
+};
+
+const messages = {
+  objectPattern:
+    "Do not destructure. Keep the object in a named variable or parameter and read its properties from it (order.total)."
+};
+
+const meta = {
+  type: "suggestion",
+  docs,
+  schema: [],
+  messages
+};
+
 const noDestructuring = {
-  meta: {
-    type: "suggestion",
-    docs: {
-      description: "Objects are read through their name, never destructured"
-    },
-    schema: [],
-    messages: {
-      objectPattern:
-        "Do not destructure. Keep the object in a named variable or parameter and read its properties from it (order.total)."
-    }
-  },
+  meta,
   create(context) {
     return {
       ObjectPattern: node => {

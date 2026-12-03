@@ -83,14 +83,15 @@ const checkStaged = bins => {
   transferRenamedSuppressions(renames);
   const files = stagedFiles();
   if (files.length) warnPartiallyStaged(files);
+  const extra = {
+    baselineGrowth: findBaselineGrowth(renames),
+    destructiveMigrations: findDestructiveMigrations(files, file => readFileSync(file, "utf8"))
+  };
   const stagedCheck = {
     mode: "staged",
     files,
     bins,
-    extra: {
-      baselineGrowth: findBaselineGrowth(renames),
-      destructiveMigrations: findDestructiveMigrations(files, file => readFileSync(file, "utf8"))
-    }
+    extra
   };
   return checkFiles(stagedCheck);
 };

@@ -53,17 +53,23 @@ const unbreakableWidthByLine = (sourceCode, templates) => {
   return new Map([...spans].map(([line, lineSpans]) => [line, mergedWidth(lineSpans)]));
 };
 
+const docs = {
+  description: `Lines stay within ${lineWidth} columns, the printWidth Prettier formats to`
+};
+
+const messages = {
+  tooLong: `This line has {{width}} columns; the limit is ${lineWidth}. Run Prettier on the file or break the line.`
+};
+
+const meta = {
+  type: "layout",
+  docs,
+  schema: [],
+  messages
+};
+
 const lineWidthRule = {
-  meta: {
-    type: "layout",
-    docs: {
-      description: `Lines stay within ${lineWidth} columns, the printWidth Prettier formats to`
-    },
-    schema: [],
-    messages: {
-      tooLong: `This line has {{width}} columns; the limit is ${lineWidth}. Run Prettier on the file or break the line.`
-    }
-  },
+  meta,
   create(context) {
     const sourceCode = context.sourceCode;
     const templates = [];
@@ -78,21 +84,25 @@ const lineWidthRule = {
           const breakableWidth = text.length - (unbreakableWidths.get(line) ?? 0);
           const isOverflowFromUnbreakable = breakableWidth <= lineWidth;
           if (isOverflowFromUnbreakable) return;
+          const start = {
+            line,
+            column: lineWidth
+          };
+          const end = {
+            line,
+            column: text.length
+          };
+          const loc = {
+            start,
+            end
+          };
+          const data = {
+            width: text.length
+          };
           const problem = {
-            loc: {
-              start: {
-                line,
-                column: lineWidth
-              },
-              end: {
-                line,
-                column: text.length
-              }
-            },
+            loc,
             messageId: "tooLong",
-            data: {
-              width: text.length
-            }
+            data
           };
           context.report(problem);
         });

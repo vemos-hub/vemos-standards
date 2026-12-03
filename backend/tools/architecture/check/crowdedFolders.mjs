@@ -3,10 +3,13 @@ import { limits } from "../limits.mjs";
 
 export const crowdedFoldersPath = "tools/architecture/crowded-folders.json";
 
-const emptyBaseline = () => ({
-  version: 1,
-  folders: {}
-});
+const emptyBaseline = () => {
+  const folders = {};
+  return {
+    version: 1,
+    folders
+  };
+};
 
 export const crowdedFoldersOf = json => ({
   version: 1,
