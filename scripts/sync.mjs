@@ -11,11 +11,14 @@ const profiles = {
   backend: [
     { from: "common", to: "tools/architecture", accept: () => true },
     { from: "backend/tools/architecture", to: "tools/architecture", accept: () => true },
-    { from: "backend/.claude/rules", to: ".claude/rules", accept: () => true }
+    { from: "backend/.claude/rules", to: ".claude/rules", accept: () => true },
+    { from: "formatting", to: ".", accept: file => !isSpec(file) }
   ],
   frontend: [
     { from: "common/rules", to: "tools/standards/rules", accept: file => !isSpec(file) },
-    { from: "frontend/tools/standards", to: "tools/standards", accept: () => true }
+    { from: "common/formatting", to: "tools/standards/formatting", accept: file => !isSpec(file) },
+    { from: "frontend/tools/standards", to: "tools/standards", accept: () => true },
+    { from: "formatting", to: ".", accept: file => !isSpec(file) }
   ]
 };
 

@@ -7,7 +7,8 @@ const emptyBaseline = () => ({ version: 1, folders: {} });
 
 export const crowdedFoldersOf = json => ({ version: 1, folders: json?.folders ?? {} });
 
-export const parseCrowdedFolders = text => (text ? crowdedFoldersOf(JSON.parse(text)) : emptyBaseline());
+export const parseCrowdedFolders = text =>
+  text ? crowdedFoldersOf(JSON.parse(text)) : emptyBaseline();
 
 export const readCrowdedFolders = () => {
   try {

@@ -1,6 +1,7 @@
 import standards from "./plugin.mjs";
 
 export const changedLineRules = {
+  "standards/line-width": "error",
   "standards/no-comments": "error",
   "standards/single-condition": "error",
   "standards/object-as-interface": "error"

@@ -23,6 +23,7 @@ export const readabilityRules = {
 };
 
 export const changedLineRules = {
+  "architecture/line-width": "error",
   "architecture/single-condition": "error",
   "architecture/object-as-interface": "error"
 };

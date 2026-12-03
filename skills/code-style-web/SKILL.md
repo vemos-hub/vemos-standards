@@ -20,6 +20,7 @@ A hook rejects these on every edit. Write them right the first time.
   const isOpenAndEmpty = [isOpen, !items.length].every(Boolean);
   if (isOpenAndEmpty) close();
   ```
+- **Lines up to 100 columns.** The `prettier.config.mjs` at the package root formats to that width (`npx prettier --write <file>`). A line that only overflows because of a string, template literal, regex or comment passes, since Prettier cannot break it.
 - **An object type is a named `interface`**, one property per line, no inline nested `{ ... }`. `type` only for unions, literals and aliases.
   ```ts
   type Order = { customer: { name: string } };

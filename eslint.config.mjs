@@ -8,6 +8,7 @@ export default defineConfig([
     languageOptions: { parser: tseslint.parser },
     plugins: { standards },
     rules: {
+      "standards/line-width": "error",
       "standards/no-comments": "error",
       "standards/single-condition": "error",
       "standards/object-as-interface": "error"

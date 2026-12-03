@@ -42,9 +42,10 @@ const isForeignHook = hookPath => {
   if (!existsSync(hookPath)) return false;
   const content = readHook(hookPath);
   if (content === null) return true;
-  const isStandardsHook = [content.includes(sentinel), content.startsWith(firstReleaseHookStart)].some(
-    Boolean
-  );
+  const isStandardsHook = [
+    content.includes(sentinel),
+    content.startsWith(firstReleaseHookStart)
+  ].some(Boolean);
   return !isStandardsHook;
 };
 

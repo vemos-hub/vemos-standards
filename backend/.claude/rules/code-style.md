@@ -136,7 +136,10 @@ URL, `0` is not an id.
 
 ## Formatting
 
-Prettier breaks lines; these rules decide the shape it does not decide.
+Prettier breaks lines at 100 columns (`prettier.config.mjs` at the package root);
+these rules decide the shape it does not decide. Lines a change touches may not
+pass 100 columns, unless a string, template literal, regex or comment makes the
+line impossible to break.
 
 - **One line or fully expanded.** A call, signature and array fit on one
   line or have one item per line. Never half broken (`f(\n a, b\n)`).

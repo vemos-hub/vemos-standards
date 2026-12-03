@@ -10,6 +10,7 @@ const vemosRemote = /[/:]vemos-hub\//;
 const ownCheckerPath = "tools/architecture/check.mjs";
 
 const sharedRules = {
+  "vemos/line-width": "error",
   "vemos/single-condition": "error",
   "vemos/object-as-interface": "error"
 };
