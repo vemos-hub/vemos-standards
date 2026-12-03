@@ -169,9 +169,11 @@ const describe = (file, packageRoot) => message =>
   `${path.relative(packageRoot, file)}:${message.line}:${message.column} ${message.ruleId} ${message.message}`;
 
 const isLintableFile = file => {
-  const isLintable = [Boolean(file), lintedExtensions.test(file ?? ""), !skippedFolders.test(file ?? "")].every(
-    Boolean
-  );
+  const isLintable = [
+    Boolean(file),
+    lintedExtensions.test(file ?? ""),
+    !skippedFolders.test(file ?? "")
+  ].every(Boolean);
   return isLintable;
 };
 
