@@ -4,14 +4,12 @@ const isSameLine = (left, right) => left.loc.end.line === right.loc.start.line;
 
 const callbackName = /^on[A-Z]/;
 
-const isShorthandCallback = property => {
-  const isCallback = [
+const isShorthandCallback = property =>
+  [
     property.type === "Property",
     property.shorthand,
     callbackName.test(property.key?.name ?? "")
   ].every(Boolean);
-  return isCallback;
-};
 
 const isCallbackShorthandObject = node => node.properties.every(isShorthandCallback);
 
