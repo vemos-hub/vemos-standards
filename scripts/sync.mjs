@@ -5,14 +5,12 @@ import { parseArgs } from "node:util";
 
 const standardsRoot = path.resolve(import.meta.dirname, "..");
 
-const isSpec = file => file.endsWith(".spec.mjs");
-
 const profiles = {
   backend: [
     {
       from: "common",
       to: "tools/architecture",
-      accept: () => true
+      accept: file => file === "testing.mjs"
     },
     {
       from: "backend/tools/architecture",
@@ -23,40 +21,12 @@ const profiles = {
       from: "backend/.claude/rules",
       to: ".claude/rules",
       accept: () => true
-    },
-    {
-      from: "formatting",
-      to: ".",
-      accept: file => !isSpec(file)
-    }
-  ],
-  frontend: [
-    {
-      from: "common/rules",
-      to: "tools/standards/rules",
-      accept: file => !isSpec(file)
-    },
-    {
-      from: "common/formatting",
-      to: "tools/standards/formatting",
-      accept: file => !isSpec(file)
-    },
-    {
-      from: "frontend/tools/standards",
-      to: "tools/standards",
-      accept: () => true
-    },
-    {
-      from: "formatting",
-      to: ".",
-      accept: file => !isSpec(file)
     }
   ]
 };
 
 const versionFileOf = {
-  backend: "tools/architecture/standards-version.json",
-  frontend: "tools/standards/standards-version.json"
+  backend: "tools/architecture/standards-version.json"
 };
 
 const usage =

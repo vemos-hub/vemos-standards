@@ -20,7 +20,7 @@ A hook rejects these on every edit. Write them right the first time.
   const isMessageWithoutText = [reason === "teamMessage", !teamMessage].every(Boolean);
   if (isMessageWithoutText) return refuse();
   ```
-- **Lines up to 100 columns.** The `prettier.config.mjs` at the package root formats to that width (`npx prettier --write <file>`). A line that only overflows because of a string, template literal, regex or comment passes, since Prettier cannot break it.
+- **Lines up to 100 columns.** Prettier formats to that width with the shared config (`"prettier": "vemos-standards/prettier"` in `package.json`; `npx prettier --write <file>`). A line that only overflows because of a string, template literal, regex or comment passes, since Prettier cannot break it.
 - **Every object literal breaks lines**: `{` then one property per line, `}` on its own line, even with one property.
 - **No object destructuring**, in declarations, parameters and loops. Read properties from the named object (`order.total`). Array destructuring is fine.
 - **An object passed to a function or nested in another object goes into a named `const` first**, then the call or the outer object takes the name (`{ customer }`, not `{ customer: { ... } }`).

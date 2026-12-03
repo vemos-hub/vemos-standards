@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { changedLineRules } from "./config.mjs";
+import { changedLineRules } from "./eslint.mjs";
 
-const packageRoot = path.resolve(import.meta.dirname, "../..");
+const packageRoot = process.cwd();
 const lintedExtensions = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const eslintBin = path.join(packageRoot, "node_modules/.bin/eslint");
 const hunkHeader = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;

@@ -2,11 +2,13 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const marker = "tools/standards/check.mjs";
+const marker = "node_modules/vemos-standards/package/check.mjs";
+
+const firstReleaseMarker = "tools/standards/check.mjs";
 
 const sentinel = "AIPENSA_STANDARDS_HOOK=1";
 
-const firstReleaseHookStart = `#!/bin/sh\nstatus=0\nfor checker in ${marker} */${marker}; do`;
+const firstReleaseHookStart = `#!/bin/sh\nstatus=0\nfor checker in ${firstReleaseMarker} */${firstReleaseMarker}; do`;
 
 const hookScript = `#!/bin/sh
 ${sentinel}
@@ -14,12 +16,12 @@ command -v node >/dev/null 2>&1 || { echo "node not found in PATH; standards che
 status=0
 for checker in ${marker} */${marker}; do
   [ -f "$checker" ] || continue
-  node "$checker" || status=1
+  (cd "./\${checker%${marker}}" && node ${marker}) || status=1
 done
 exit $status
 `;
 
-const packageRoot = path.resolve(import.meta.dirname, "../..");
+const packageRoot = process.cwd();
 
 const hooksDir = () => {
   const spawnOptions = {

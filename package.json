@@ -2,9 +2,14 @@
   "name": "vemos-standards",
   "private": true,
   "type": "module",
+  "exports": {
+    "./eslint": "./package/eslint.mjs",
+    "./rules": "./scripts/standardsPlugin.mjs",
+    "./prettier": "./formatting/prettier.config.mjs"
+  },
   "scripts": {
     "test": "node --test \"common/**/*.spec.mjs\" \"formatting/**/*.spec.mjs\"",
-    "lint": "eslint --config eslint.config.mjs common scripts backend frontend formatting",
+    "lint": "eslint --config eslint.config.mjs common scripts backend package formatting",
     "sync": "node scripts/sync.mjs",
     "drift": "node scripts/sync.mjs --check"
   },

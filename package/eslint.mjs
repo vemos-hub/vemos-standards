@@ -1,4 +1,4 @@
-import standards from "./plugin.mjs";
+import standards from "../scripts/standardsPlugin.mjs";
 
 export const changedLineRules = {
   "standards/expanded-object": "error",
