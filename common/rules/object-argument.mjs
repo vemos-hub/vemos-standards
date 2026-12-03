@@ -25,7 +25,7 @@ const objectArgument = {
     schema: [],
     messages: {
       inlineArgument:
-        "Put this object in a named const before the call and pass the name: const event = {\n  ...\n};\nnotify(event)."
+        "Put this object in a named const before the call and pass the name: notify(event), not notify({ ... })."
     }
   },
   create(context) {
