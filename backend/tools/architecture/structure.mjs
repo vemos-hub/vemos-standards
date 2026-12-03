@@ -81,5 +81,7 @@ export const testFileSuffix = /\.(spec|ispec|test)(?=\.[jt]sx?$)/;
 
 export const coreSubdomain = "core";
 
+export const sharedSubdomainsByUnit = { "ai-attendance": ["agent-loop"] };
+
 export const vagueFileStem =
   /^(utils|helpers|common|misc|manager)$|(Utils|Helpers|Common|Misc|Manager|Service)$/;

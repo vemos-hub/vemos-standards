@@ -1,4 +1,4 @@
-import { coreSubdomain } from "../structure.mjs";
+import { coreSubdomain, sharedSubdomainsByUnit } from "../structure.mjs";
 
 const allow = null;
 
@@ -28,8 +28,10 @@ const fromEntryOfSameUnit = (from, to) => {
   });
 };
 
+const isSharedSubdomain = to => (sharedSubdomainsByUnit[to.unit] ?? []).includes(to.sub);
+
 const isReachableSubdomain = (from, to) =>
-  to.sub === from.sub || to.sub === coreSubdomain;
+  [to.sub === from.sub, to.sub === coreSubdomain, isSharedSubdomain(to)].some(Boolean);
 
 const fromLayerOfSameUnit = (from, to) => {
   const layerRule = from.app.layers[from.layer];
