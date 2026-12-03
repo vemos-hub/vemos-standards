@@ -63,32 +63,30 @@ const meta = {
   messages
 };
 
+const testProblemOf = test => {
+  if (isInlineCombination(test)) return "unnamedCombination";
+  if (isChain(test)) return "conditionChain";
+  return null;
+};
+
+const statementProblem = (node, messageId) => {
+  const data = {
+    statement: statementLabels[node.type]
+  };
+  return {
+    node: node.test,
+    messageId,
+    data
+  };
+};
+
 const singleCondition = {
   meta,
   create(context) {
     const checkTest = node => {
-      if (isInlineCombination(node.test)) {
-        const data = {
-          statement: statementLabels[node.type]
-        };
-        const combinationProblem = {
-          node: node.test,
-          messageId: "unnamedCombination",
-          data
-        };
-        context.report(combinationProblem);
-        return;
-      }
-      if (!isChain(node.test)) return;
-      const data = {
-        statement: statementLabels[node.type]
-      };
-      const chainProblem = {
-        node: node.test,
-        messageId: "conditionChain",
-        data
-      };
-      context.report(chainProblem);
+      const messageId = testProblemOf(node.test);
+      if (!messageId) return;
+      context.report(statementProblem(node, messageId));
     };
     const checkNamed = (target, value) => {
       const name = booleanNameOf(target);
