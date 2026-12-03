@@ -19,7 +19,7 @@ const inlineObject = code => ({
   ]
 });
 
-createRuleTester().run("architecture/object-as-interface", objectAsInterface, {
+const cases = {
   valid: [
     "interface Order {\n  id: string;\n}",
     "interface Payload {\n  url: string;\n}\ninterface Attachment {\n  payload: Payload;\n}",
@@ -50,4 +50,6 @@ createRuleTester().run("architecture/object-as-interface", objectAsInterface, {
       ]
     }
   ]
-});
+};
+
+createRuleTester().run("architecture/object-as-interface", objectAsInterface, cases);

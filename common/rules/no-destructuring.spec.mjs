@@ -10,7 +10,7 @@ const destructured = code => ({
   ]
 });
 
-createRuleTester().run("standards/no-destructuring", noDestructuring, {
+const cases = {
   valid: [
     "const total = order.total;",
     "const sum = (left, right) => left.width + right.width;",
@@ -35,4 +35,6 @@ createRuleTester().run("standards/no-destructuring", noDestructuring, {
     destructured("const Card = ({ user: { name } }: CardProps) => name;"),
     destructured("const render = ({ title }) => title;")
   ]
-});
+};
+
+createRuleTester().run("standards/no-destructuring", noDestructuring, cases);

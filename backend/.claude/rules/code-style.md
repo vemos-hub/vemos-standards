@@ -150,7 +150,7 @@ line impossible to break.
 - **No object destructuring**, in declarations, parameters and loops: read
   properties from the named object (`order.total`). Array destructuring is
   fine. Lint: `no-destructuring`.
-- **An object as an argument goes through a named variable.** Never
+- **An object as an argument goes through a named variable** (lint: `object-argument`). Never
   `notify(companyId, { action: "create", record })`: declare
   `const event = { ... }` and pass `event`. A literal used twice with the same
   shape becomes a single constant.

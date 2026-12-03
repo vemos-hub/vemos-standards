@@ -28,7 +28,7 @@ const namedChain = code => ({
   ]
 });
 
-createRuleTester().run("architecture/single-condition", singleCondition, {
+const cases = {
   valid: [
     "if (isReady) start();",
     "const isReady = [hasOrder, !isClosed].every(Boolean);\nif (isReady) start();",
@@ -63,4 +63,6 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     namedChain("class Order { isOpen = isPaid || isFree; }"),
     namedChain("const flags = { isOpen: isPaid || isFree };")
   ]
-});
+};
+
+createRuleTester().run("architecture/single-condition", singleCondition, cases);

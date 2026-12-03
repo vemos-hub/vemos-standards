@@ -62,35 +62,38 @@ const singleCondition = {
   create(context) {
     const checkTest = node => {
       if (isInlineCombination(node.test)) {
-        context.report({
+        const combinationProblem = {
           node: node.test,
           messageId: "unnamedCombination",
           data: {
             statement: statementLabels[node.type]
           }
-        });
+        };
+        context.report(combinationProblem);
         return;
       }
       if (!isChain(node.test)) return;
-      context.report({
+      const chainProblem = {
         node: node.test,
         messageId: "conditionChain",
         data: {
           statement: statementLabels[node.type]
         }
-      });
+      };
+      context.report(chainProblem);
     };
     const checkNamed = (target, value) => {
       const name = booleanNameOf(target);
       const isChainedBoolean = [Boolean(name), isChain(value)].every(Boolean);
       if (!isChainedBoolean) return;
-      context.report({
+      const namedChainProblem = {
         node: value,
         messageId: "namedChain",
         data: {
           name
         }
-      });
+      };
+      context.report(namedChainProblem);
     };
     return {
       IfStatement: checkTest,

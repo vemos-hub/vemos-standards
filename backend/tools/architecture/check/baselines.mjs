@@ -5,13 +5,12 @@ import { crowdedFoldersGrowth, crowdedFoldersOf, crowdedFoldersPath } from "./cr
 const suppressionsPath = "tools/architecture/suppressions.json";
 const clonesBaselinePath = "tools/architecture/jscpd-baseline.json";
 
-const pairs = items =>
-  Array.from(
-    {
-      length: items.length / 3
-    },
-    (_, index) => items.slice(index * 3, index * 3 + 3)
-  );
+const pairs = items => {
+  const tripleCount = {
+    length: items.length / 3
+  };
+  return Array.from(tripleCount, (_, index) => items.slice(index * 3, index * 3 + 3));
+};
 
 export const stagedRenames = () =>
   new Map(

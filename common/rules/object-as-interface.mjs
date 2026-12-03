@@ -17,19 +17,21 @@ const objectAsInterface = {
     return {
       TSTypeLiteral(node) {
         if (isAliasBody(node)) {
-          context.report({
+          const aliasProblem = {
             node: node.parent.id,
             messageId: "typeAlias",
             data: {
               name: node.parent.id.name
             }
-          });
+          };
+          context.report(aliasProblem);
           return;
         }
-        context.report({
+        const inlineProblem = {
           node,
           messageId: "inlineObject"
-        });
+        };
+        context.report(inlineProblem);
       }
     };
   }

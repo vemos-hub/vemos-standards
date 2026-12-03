@@ -70,11 +70,12 @@ const checkHookEdit = (edited, bins) => {
       `${edited} is not edited by hand: the baseline only shrinks, via npm run arch:prune.`
     );
   }
-  return checkFiles({
+  const hookCheck = {
     mode: "hook",
     files: [edited].filter(Boolean),
     bins
-  });
+  };
+  return checkFiles(hookCheck);
 };
 
 const checkStaged = bins => {
@@ -82,7 +83,7 @@ const checkStaged = bins => {
   transferRenamedSuppressions(renames);
   const files = stagedFiles();
   if (files.length) warnPartiallyStaged(files);
-  return checkFiles({
+  const stagedCheck = {
     mode: "staged",
     files,
     bins,
@@ -90,7 +91,8 @@ const checkStaged = bins => {
       baselineGrowth: findBaselineGrowth(renames),
       destructiveMigrations: findDestructiveMigrations(files, file => readFileSync(file, "utf8"))
     }
-  });
+  };
+  return checkFiles(stagedCheck);
 };
 
 const checkBranchClones = bins => {
@@ -99,12 +101,14 @@ const checkBranchClones = bins => {
 };
 
 const runners = {
-  files: (input, bins) =>
-    checkFiles({
+  files: (input, bins) => {
+    const filesCheck = {
       mode: "files",
       files: input,
       bins
-    }),
+    };
+    return checkFiles(filesCheck);
+  },
   hook: ([edited], bins) => checkHookEdit(edited, bins),
   staged: (input, bins) => checkStaged(bins),
   clones: (input, bins) => checkBranchClones(bins)

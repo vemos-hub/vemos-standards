@@ -6,12 +6,13 @@ import path from "node:path";
 import { git } from "./git.mjs";
 import { countChangedLines } from "./changedLines.mjs";
 
-const original = Array.from(
-  {
-    length: 12
-  },
-  (_, index) => `export const value${index} = ${index};`
-).join("\n");
+const lineCount = {
+  length: 12
+};
+
+const original = Array.from(lineCount, (_, index) => `export const value${index} = ${index};`).join(
+  "\n"
+);
 
 const projectRoot = process.cwd();
 let repo;
@@ -22,9 +23,10 @@ const run = (...args) => {
 };
 
 const writeFile = (file, content) => {
-  mkdirSync(path.dirname(path.join(repo, file)), {
+  const creationOptions = {
     recursive: true
-  });
+  };
+  mkdirSync(path.dirname(path.join(repo, file)), creationOptions);
   writeFileSync(path.join(repo, file), `${content}\n`);
 };
 
@@ -53,10 +55,11 @@ before(() => {
 
 after(() => {
   process.chdir(projectRoot);
-  rmSync(repo, {
+  const removalOptions = {
     recursive: true,
     force: true
-  });
+  };
+  rmSync(repo, removalOptions);
 });
 
 describe("changed line in a renamed file", () => {

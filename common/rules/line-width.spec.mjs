@@ -12,7 +12,7 @@ const tooLong = code => ({
   ]
 });
 
-createRuleTester().run("standards/line-width", lineWidth, {
+const cases = {
   valid: [
     "const total = 1;",
     `const values = [${"1, ".repeat(27)}1];`,
@@ -34,4 +34,6 @@ createRuleTester().run("standards/line-width", lineWidth, {
     tooLong(`notify("saved", ${"companyIdentifier, ".repeat(6)}orderId);`),
     tooLong(`const message = \`start ${"a".repeat(20)}\`; build(${"argument, ".repeat(10)}last);`)
   ]
-});
+};
+
+createRuleTester().run("standards/line-width", lineWidth, cases);

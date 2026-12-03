@@ -13,13 +13,15 @@ const changedLineRuleArgs = Object.entries(changedLineRules).flatMap(([rule, lev
   `${rule}: ${level}`
 ]);
 
-const run = (command, args, input) =>
-  spawnSync(command, args, {
+const run = (command, args, input) => {
+  const spawnOptions = {
     cwd: packageRoot,
     encoding: "utf8",
     input,
     maxBuffer: 64 * 1024 * 1024
-  });
+  };
+  return spawnSync(command, args, spawnOptions);
+};
 
 const succeeded = (result, description) => {
   if (result.error) throw new Error(`${description} failed: ${result.error.message}`);
@@ -52,12 +54,13 @@ const stagedRenameSources = () => {
     "git diff"
   );
   const fields = renames.stdout.split("\0").filter(Boolean);
-  const entries = Array.from(
-    {
-      length: fields.length / 3
-    },
-    (_, index) => [fields[index * 3 + 2], fields[index * 3 + 1]]
-  );
+  const renameCount = {
+    length: fields.length / 3
+  };
+  const entries = Array.from(renameCount, (_, index) => [
+    fields[index * 3 + 2],
+    fields[index * 3 + 1]
+  ]);
   return new Map(entries);
 };
 

@@ -1,17 +1,8 @@
+import { isCallbackShorthandObject } from "./callbackShorthand.mjs";
+
 const indentOf = (sourceCode, line) => /^\s*/.exec(sourceCode.lines[line - 1])[0];
 
 const isSameLine = (left, right) => left.loc.end.line === right.loc.start.line;
-
-const callbackName = /^on[A-Z]/;
-
-const isShorthandCallback = property =>
-  [
-    property.type === "Property",
-    property.shorthand,
-    callbackName.test(property.key?.name ?? "")
-  ].every(Boolean);
-
-const isCallbackShorthandObject = node => node.properties.every(isShorthandCallback);
 
 const lineBreakFix = (fixer, range, indent) => fixer.replaceTextRange(range, `\n${indent}`);
 
@@ -54,7 +45,7 @@ const expandedObject = {
         const gaps = gapsOf(node);
         if (!gaps.length) return;
         const hasComments = sourceCode.getCommentsInside(node).length > 0;
-        context.report({
+        const problem = {
           node,
           messageId: "inlineObject",
           fix: hasComments
@@ -63,7 +54,8 @@ const expandedObject = {
                 gaps.map(gap =>
                   lineBreakFix(fixer, [gap.before.range[1], gap.after.range[0]], gap.indent)
                 )
-        });
+        };
+        context.report(problem);
       }
     };
   }

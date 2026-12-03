@@ -42,10 +42,8 @@ export const changedLineMatcher = file => {
 
 export const countChangedLines = (file, first, last) => {
   const isChanged = changedLineMatcher(file);
-  return Array.from(
-    {
-      length: last - first + 1
-    },
-    (_, offset) => first + offset
-  ).filter(isChanged).length;
+  const lineCount = {
+    length: last - first + 1
+  };
+  return Array.from(lineCount, (_, offset) => first + offset).filter(isChanged).length;
 };

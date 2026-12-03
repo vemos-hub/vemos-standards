@@ -44,6 +44,7 @@ export const changedLineRules = {
   "architecture/expanded-object": "error",
   "architecture/line-width": "error",
   "architecture/no-destructuring": "error",
+  "architecture/object-argument": "error",
   "architecture/single-condition": "error",
   "architecture/object-as-interface": "error"
 };

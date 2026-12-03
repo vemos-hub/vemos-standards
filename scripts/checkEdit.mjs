@@ -13,6 +13,7 @@ const sharedRules = {
   "vemos/expanded-object": "error",
   "vemos/line-width": "error",
   "vemos/no-destructuring": "error",
+  "vemos/object-argument": "error",
   "vemos/single-condition": "error",
   "vemos/object-as-interface": "error"
 };
@@ -25,11 +26,13 @@ const rulesFor = hasRepoChecker => {
   };
 };
 
-const git = (cwd, args) =>
-  spawnSync("git", args, {
+const git = (cwd, args) => {
+  const spawnOptions = {
     cwd,
     encoding: "utf8"
-  });
+  };
+  return spawnSync("git", args, spawnOptions);
+};
 
 const nearestExistingDirectory = file => {
   const directory = path.dirname(file);
@@ -165,7 +168,7 @@ const hasLinter = () => {
 
 const lintContent = async lintInput => {
   const linter = loadLinter();
-  const eslint = new linter.ESLint({
+  const eslintOptions = {
     cwd: lintInput.packageRoot,
     overrideConfigFile: true,
     overrideConfig: [
@@ -185,10 +188,12 @@ const lintContent = async lintInput => {
         rules: lintInput.rules
       }
     ]
-  });
-  const [result] = await eslint.lintText(lintInput.content, {
+  };
+  const eslint = new linter.ESLint(eslintOptions);
+  const textOptions = {
     filePath: lintInput.file
-  });
+  };
+  const [result] = await eslint.lintText(lintInput.content, textOptions);
   return result?.messages ?? [];
 };
 
@@ -218,21 +223,17 @@ const checkFile = async edit => {
     );
     return 1;
   }
-  const content = contentFor({
-    isAfterWrite,
-    toolName,
-    toolInput,
-    file
-  });
+  const content = contentFor(edit);
   if (content === null) return 0;
   const packageRoot = packageRootOf(file, topLevel);
   const rules = rulesFor(hasOwnChecker(file, topLevel));
-  const messages = await lintContent({
+  const lintInput = {
     file,
     content,
     packageRoot,
     rules
-  });
+  };
+  const messages = await lintContent(lintInput);
   const violations = messages
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
@@ -250,12 +251,13 @@ const main = async () => {
   const file = toolInput.file_path;
   if (!isLintableFile(file)) return 0;
   const isAfterWrite = input.hook_event_name === "PostToolUse";
-  return checkFile({
+  const edit = {
     file,
     toolName: input.tool_name,
     toolInput,
     isAfterWrite
-  });
+  };
+  return checkFile(edit);
 };
 
 main()

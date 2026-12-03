@@ -11,7 +11,7 @@ const inline = (code, output) => ({
   ]
 });
 
-createRuleTester().run("standards/expanded-object", expandedObject, {
+const cases = {
   valid: [
     "const empty = {};",
     'const shared = {\n  attendance: ["agent-loop"]\n};',
@@ -51,4 +51,6 @@ createRuleTester().run("standards/expanded-object", expandedObject, {
       ]
     }
   ]
-});
+};
+
+createRuleTester().run("standards/expanded-object", expandedObject, cases);

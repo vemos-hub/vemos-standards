@@ -62,10 +62,31 @@ const versionFileOf = {
 const usage =
   "usage: node scripts/sync.mjs --repo <name in repos.json> --into <checkout of the repo> [--check]";
 
+const execOptions = {
+  encoding: "utf8"
+};
+
+const creationOptions = {
+  recursive: true
+};
+
+const argumentOptions = {
+  options: {
+    repo: {
+      type: "string"
+    },
+    into: {
+      type: "string"
+    },
+    check: {
+      type: "boolean",
+      default: false
+    }
+  }
+};
+
 const gitInStandards = (...args) =>
-  execFileSync("git", ["-C", standardsRoot, ...args], {
-    encoding: "utf8"
-  });
+  execFileSync("git", ["-C", standardsRoot, ...args], execOptions);
 
 const trackedFiles = directory =>
   gitInStandards("ls-files", "-z", "--", directory)
@@ -156,9 +177,7 @@ const syncPackage = syncTarget => {
     );
   drifted.forEach(copy => {
     const destination = path.join(target, copy.managedPath);
-    mkdirSync(path.dirname(destination), {
-      recursive: true
-    });
+    mkdirSync(path.dirname(destination), creationOptions);
     cpSync(copy.source, destination);
   });
   stale.forEach(file => rmSync(path.join(target, file)));
@@ -168,20 +187,7 @@ const syncPackage = syncTarget => {
 };
 
 const main = () => {
-  const parsed = parseArgs({
-    options: {
-      repo: {
-        type: "string"
-      },
-      into: {
-        type: "string"
-      },
-      check: {
-        type: "boolean",
-        default: false
-      }
-    }
-  });
+  const parsed = parseArgs(argumentOptions);
   const values = parsed.values;
   const hasRequiredArgs = [values.repo, values.into].every(Boolean);
   if (!hasRequiredArgs) {
@@ -192,14 +198,15 @@ const main = () => {
   const repo = findRepo(values.repo);
   if (!values.check) assertCleanStandards();
   const checkout = path.resolve(values.into);
-  const exitCodes = repo.packages.map(packagePath =>
-    syncPackage({
+  const exitCodes = repo.packages.map(packagePath => {
+    const syncTarget = {
       label: `${repo.name}/${packagePath}`,
       profile: repo.profile,
       target: path.join(checkout, packagePath),
       isCheck: values.check
-    })
-  );
+    };
+    return syncPackage(syncTarget);
+  });
   process.exitCode = Math.max(0, ...exitCodes);
 };
 

@@ -10,7 +10,7 @@ const invalid = code => ({
   ]
 });
 
-createRuleTester().run("architecture/no-comments", noComments, {
+const cases = {
   valid: [
     "const total = 1;",
     "// eslint-disable-next-line no-console\nconsole.log(1);",
@@ -24,4 +24,6 @@ createRuleTester().run("architecture/no-comments", noComments, {
     invalid("const total = 1; /* block */"),
     invalid("const view = <div>{/* comment in JSX */}</div>;")
   ]
-});
+};
+
+createRuleTester().run("architecture/no-comments", noComments, cases);

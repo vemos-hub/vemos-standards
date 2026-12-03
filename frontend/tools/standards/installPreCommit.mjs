@@ -22,10 +22,11 @@ exit $status
 const packageRoot = path.resolve(import.meta.dirname, "../..");
 
 const hooksDir = () => {
-  const result = spawnSync("git", ["rev-parse", "--git-path", "hooks"], {
+  const spawnOptions = {
     cwd: packageRoot,
     encoding: "utf8"
-  });
+  };
+  const result = spawnSync("git", ["rev-parse", "--git-path", "hooks"], spawnOptions);
   if (result.status !== 0) return null;
   return path.resolve(packageRoot, result.stdout.trim());
 };
@@ -57,9 +58,10 @@ const install = () => {
     console.warn(`${hookPath} already exists and is not the standards hook; not overwritten.`);
     return;
   }
-  mkdirSync(dir, {
+  const creationOptions = {
     recursive: true
-  });
+  };
+  mkdirSync(dir, creationOptions);
   writeFileSync(hookPath, hookScript);
   chmodSync(hookPath, 0o755);
 };

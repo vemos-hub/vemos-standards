@@ -28,9 +28,10 @@ const install = () => {
     console.warn(`${hookPath} already exists and is not the architecture hook; not overwritten.`);
     return;
   }
-  mkdirSync(dir, {
+  const creationOptions = {
     recursive: true
-  });
+  };
+  mkdirSync(dir, creationOptions);
   writeFileSync(hookPath, hookScript);
   chmodSync(hookPath, 0o755);
 };

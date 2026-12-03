@@ -9,18 +9,20 @@ describe("module manifest", () => {
   });
 
   it("flags a cycle", () => {
-    const problems = findManifestProblems({
+    const cyclicManifest = {
       a: ["b"],
       b: ["c"],
       c: ["a"]
-    });
+    };
+    const problems = findManifestProblems(cyclicManifest);
     assert.deepEqual(problems, ["cycle: a -> b -> c -> a"]);
   });
 
   it("flags a dependency that does not exist", () => {
-    const problems = findManifestProblems({
+    const orphanManifest = {
       a: ["ghost"]
-    });
+    };
+    const problems = findManifestProblems(orphanManifest);
     assert.deepEqual(problems, ["a depends on ghost, which does not exist"]);
   });
 });

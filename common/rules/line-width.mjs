@@ -4,26 +4,30 @@ const unbreakableTokenTypes = ["String", "RegularExpression"];
 
 const isUnbreakable = token => unbreakableTokenTypes.includes(token.type);
 
-const spansByLine = (lines, item) =>
-  Array.from(
-    {
-      length: item.loc.end.line - item.loc.start.line + 1
-    },
-    (_, offset) => {
-      const line = item.loc.start.line + offset;
-      const start = line === item.loc.start.line ? item.loc.start.column : 0;
-      const end = line === item.loc.end.line ? item.loc.end.column : lines[line - 1].length;
-      return {
-        line,
-        start,
-        end
-      };
-    }
-  );
+const spansByLine = (lines, item) => {
+  const lineCount = {
+    length: item.loc.end.line - item.loc.start.line + 1
+  };
+  return Array.from(lineCount, (_, offset) => {
+    const line = item.loc.start.line + offset;
+    const start = line === item.loc.start.line ? item.loc.start.column : 0;
+    const end = line === item.loc.end.line ? item.loc.end.column : lines[line - 1].length;
+    return {
+      line,
+      start,
+      end
+    };
+  });
+};
 
 const addSpan = (spans, span) => {
   const lineSpans = spans.get(span.line) ?? [];
   return spans.set(span.line, [...lineSpans, span]);
+};
+
+const emptyCoverage = {
+  width: 0,
+  reach: 0
 };
 
 const mergedWidth = lineSpans =>
@@ -34,10 +38,7 @@ const mergedWidth = lineSpans =>
         width: merged.width + Math.max(0, span.end - Math.max(span.start, merged.reach)),
         reach: Math.max(merged.reach, span.end)
       }),
-      {
-        width: 0,
-        reach: 0
-      }
+      emptyCoverage
     ).width;
 
 const unbreakableWidthByLine = (sourceCode, templates) => {
@@ -77,7 +78,7 @@ const lineWidthRule = {
           const breakableWidth = text.length - (unbreakableWidths.get(line) ?? 0);
           const isOverflowFromUnbreakable = breakableWidth <= lineWidth;
           if (isOverflowFromUnbreakable) return;
-          context.report({
+          const problem = {
             loc: {
               start: {
                 line,
@@ -92,7 +93,8 @@ const lineWidthRule = {
             data: {
               width: text.length
             }
-          });
+          };
+          context.report(problem);
         });
       }
     };

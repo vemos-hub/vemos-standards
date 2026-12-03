@@ -35,10 +35,11 @@ const noDestructuring = {
     return {
       ObjectPattern: node => {
         if (isComponentProps(node)) return;
-        context.report({
+        const problem = {
           node,
           messageId: "objectPattern"
-        });
+        };
+        context.report(problem);
       }
     };
   }

@@ -57,11 +57,12 @@ export default {
       if (!isStaticSource) return;
       const target = resolveImport(context.physicalFilename, source.value);
       const violation = target && checkImport(importer, classify(repoRoot, target));
-      if (violation)
-        context.report({
-          node: source,
-          ...violation
-        });
+      if (!violation) return;
+      const problem = {
+        node: source,
+        ...violation
+      };
+      context.report(problem);
     };
     return {
       ImportDeclaration: check,

@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 
-export const git = (...args) =>
-  spawnSync("git", args, {
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024
-  });
+const spawnOptions = {
+  encoding: "utf8",
+  maxBuffer: 256 * 1024 * 1024
+};
+
+export const git = (...args) => spawnSync("git", args, spawnOptions);
 
 export const gitOutput = (...args) => {
   const run = git(...args);
@@ -27,13 +28,12 @@ export const existsAt = (ref, file) => git("cat-file", "-e", `${ref}:${file}`).s
 export const mergeHead = () =>
   git("rev-parse", "-q", "--verify", "MERGE_HEAD").status === 0 ? "MERGE_HEAD" : null;
 
-const renameTriples = items =>
-  Array.from(
-    {
-      length: items.length / 3
-    },
-    (_, index) => items.slice(index * 3, index * 3 + 3)
-  );
+const renameTriples = items => {
+  const tripleCount = {
+    length: items.length / 3
+  };
+  return Array.from(tripleCount, (_, index) => items.slice(index * 3, index * 3 + 3));
+};
 
 export const renamesSinceBase = () =>
   new Map(

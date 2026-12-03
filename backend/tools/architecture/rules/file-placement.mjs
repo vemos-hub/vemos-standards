@@ -141,8 +141,8 @@ export default {
     const messageId = element && findProblem(element);
     if (!messageId) return {};
     return {
-      Program: node =>
-        context.report({
+      Program: node => {
+        const problem = {
           node,
           loc: {
             line: 1,
@@ -150,7 +150,9 @@ export default {
           },
           messageId,
           data: describe(element)
-        })
+        };
+        context.report(problem);
+      }
     };
   }
 };

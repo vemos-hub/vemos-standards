@@ -3,13 +3,15 @@ import { countChangedLines } from "./changedLines.mjs";
 
 const maxClonesShown = 5;
 
+const noGroups = {};
+
 const groupByFile = violations =>
   violations.reduce(
     (groups, violation) => ({
       ...groups,
       [violation.file]: [...(groups[violation.file] ?? []), violation]
     }),
-    {}
+    noGroups
   );
 
 const relevantViolations = (file, violations) => {

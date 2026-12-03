@@ -32,12 +32,13 @@ const noComments = {
           .getAllComments()
           .filter(comment => comment.type !== "Shebang")
           .filter(comment => !isToolingDirective(comment))
-          .forEach(comment =>
-            context.report({
+          .forEach(comment => {
+            const problem = {
               loc: comment.loc,
               messageId: "noComment"
-            })
-          );
+            };
+            context.report(problem);
+          });
       }
     };
   }
