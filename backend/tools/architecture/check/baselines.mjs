@@ -5,38 +5,26 @@ import { crowdedFoldersGrowth, crowdedFoldersOf, crowdedFoldersPath } from "./cr
 const suppressionsPath = "tools/architecture/suppressions.json";
 const clonesBaselinePath = "tools/architecture/jscpd-baseline.json";
 
-const pairs = items =>
-  Array.from({ length: items.length / 3 }, (_, index) =>
-    items.slice(index * 3, index * 3 + 3)
-  );
+const pairs = items => {
+  const tripleCount = {
+    length: items.length / 3
+  };
+  return Array.from(tripleCount, (_, index) => items.slice(index * 3, index * 3 + 3));
+};
 
 export const stagedRenames = () =>
   new Map(
     pairs(
-      nulSeparated(
-        gitOutput(
-          "diff",
-          "--cached",
-          "-M",
-          "--name-status",
-          "-z",
-          "--diff-filter=R"
-        )
-      )
+      nulSeparated(gitOutput("diff", "--cached", "-M", "--name-status", "-z", "--diff-filter=R"))
     ).map(([, from, to]) => [from, to])
   );
 
 export const transferRenamedSuppressions = renames => {
   const suppressions = JSON.parse(readFileSync(suppressionsPath, "utf8"));
-  const hasRenamedEntry = Object.keys(suppressions).some(file =>
-    renames.has(file)
-  );
+  const hasRenamedEntry = Object.keys(suppressions).some(file => renames.has(file));
   if (!hasRenamedEntry) return;
   const transferred = Object.fromEntries(
-    Object.entries(suppressions).map(([file, rules]) => [
-      renames.get(file) ?? file,
-      rules
-    ])
+    Object.entries(suppressions).map(([file, rules]) => [renames.get(file) ?? file, rules])
   );
   writeFileSync(suppressionsPath, `${JSON.stringify(transferred, null, 2)}\n`);
   git("add", suppressionsPath);
@@ -48,9 +36,7 @@ const readJsonAt = (revision, file) => {
 };
 
 const committedVersions = file =>
-  ["HEAD", "MERGE_HEAD"]
-    .map(revision => readJsonAt(revision, file))
-    .filter(Boolean);
+  ["HEAD", "MERGE_HEAD"].map(revision => readJsonAt(revision, file)).filter(Boolean);
 
 const highestCount = (versions, file, rule) =>
   Math.max(0, ...versions.map(version => version[file]?.[rule]?.count ?? 0));
@@ -61,24 +47,21 @@ const increasedSuppressions = (versions, renames) => {
   return Object.entries(after).flatMap(([file, rules]) =>
     Object.entries(rules)
       .filter(
-        ([rule, { count }]) =>
-          count > highestCount(versions, previousPath.get(file) ?? file, rule)
+        ([rule, suppression]) =>
+          suppression.count > highestCount(versions, previousPath.get(file) ?? file, rule)
       )
       .map(([rule]) => `${file}: ${rule}`)
   );
 };
 
-const fingerprintCount = baseline =>
-  Object.keys(baseline?.fingerprints ?? {}).length;
+const fingerprintCount = baseline => Object.keys(baseline?.fingerprints ?? {}).length;
 
 const clonesBaselineGrowth = () => {
   const versions = committedVersions(clonesBaselinePath);
   if (!versions.length) return [];
   const before = Math.max(...versions.map(fingerprintCount));
   const after = fingerprintCount(readJsonAt("", clonesBaselinePath));
-  return after > before
-    ? [`${clonesBaselinePath}: ${after - before} more clones`]
-    : [];
+  return after > before ? [`${clonesBaselinePath}: ${after - before} more clones`] : [];
 };
 
 const crowdedFoldersBaselineGrowth = () =>
@@ -89,8 +72,6 @@ const crowdedFoldersBaselineGrowth = () =>
 
 export const findBaselineGrowth = renames => {
   const versions = committedVersions(suppressionsPath);
-  const suppressionGrowth = versions.length
-    ? increasedSuppressions(versions, renames)
-    : [];
+  const suppressionGrowth = versions.length ? increasedSuppressions(versions, renames) : [];
   return [...suppressionGrowth, ...clonesBaselineGrowth(), ...crowdedFoldersBaselineGrowth()];
 };

@@ -2,11 +2,13 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const marker = "tools/standards/check.mjs";
+const marker = "node_modules/vemos-standards/package/check.mjs";
+
+const firstReleaseMarker = "tools/standards/check.mjs";
 
 const sentinel = "AIPENSA_STANDARDS_HOOK=1";
 
-const firstReleaseHookStart = `#!/bin/sh\nstatus=0\nfor checker in ${marker} */${marker}; do`;
+const firstReleaseHookStart = `#!/bin/sh\nstatus=0\nfor checker in ${firstReleaseMarker} */${firstReleaseMarker}; do`;
 
 const hookScript = `#!/bin/sh
 ${sentinel}
@@ -14,18 +16,19 @@ command -v node >/dev/null 2>&1 || { echo "node not found in PATH; standards che
 status=0
 for checker in ${marker} */${marker}; do
   [ -f "$checker" ] || continue
-  node "$checker" || status=1
+  (cd "./\${checker%${marker}}" && node ${marker}) || status=1
 done
 exit $status
 `;
 
-const packageRoot = path.resolve(import.meta.dirname, "../..");
+const packageRoot = process.cwd();
 
 const hooksDir = () => {
-  const result = spawnSync("git", ["rev-parse", "--git-path", "hooks"], {
+  const spawnOptions = {
     cwd: packageRoot,
     encoding: "utf8"
-  });
+  };
+  const result = spawnSync("git", ["rev-parse", "--git-path", "hooks"], spawnOptions);
   if (result.status !== 0) return null;
   return path.resolve(packageRoot, result.stdout.trim());
 };
@@ -42,9 +45,10 @@ const isForeignHook = hookPath => {
   if (!existsSync(hookPath)) return false;
   const content = readHook(hookPath);
   if (content === null) return true;
-  const isStandardsHook = [content.includes(sentinel), content.startsWith(firstReleaseHookStart)].some(
-    Boolean
-  );
+  const isStandardsHook = [
+    content.includes(sentinel),
+    content.startsWith(firstReleaseHookStart)
+  ].some(Boolean);
   return !isStandardsHook;
 };
 
@@ -56,7 +60,10 @@ const install = () => {
     console.warn(`${hookPath} already exists and is not the standards hook; not overwritten.`);
     return;
   }
-  mkdirSync(dir, { recursive: true });
+  const creationOptions = {
+    recursive: true
+  };
+  mkdirSync(dir, creationOptions);
   writeFileSync(hookPath, hookScript);
   chmodSync(hookPath, 0o755);
 };

@@ -13,19 +13,24 @@ const toolingDirectives = [
 const isToolingDirective = comment =>
   toolingDirectives.some(pattern => pattern.test(comment.value));
 
+const docs = {
+  description: "Forbids comments; code explains itself through names and structure"
+};
+
+const messages = {
+  noComment:
+    "Comments do not go in code. Extract a function or variable whose name says why; context that does not fit a name goes in the commit message or the PR."
+};
+
+const meta = {
+  type: "suggestion",
+  docs,
+  schema: [],
+  messages
+};
+
 const noComments = {
-  meta: {
-    type: "suggestion",
-    docs: {
-      description:
-        "Forbids comments; code explains itself through names and structure"
-    },
-    schema: [],
-    messages: {
-      noComment:
-        "Comments do not go in code. Extract a function or variable whose name says why; context that does not fit a name goes in the commit message or the PR."
-    }
-  },
+  meta,
   create(context) {
     return {
       Program() {
@@ -33,9 +38,13 @@ const noComments = {
           .getAllComments()
           .filter(comment => comment.type !== "Shebang")
           .filter(comment => !isToolingDirective(comment))
-          .forEach(comment =>
-            context.report({ loc: comment.loc, messageId: "noComment" })
-          );
+          .forEach(comment => {
+            const problem = {
+              loc: comment.loc,
+              messageId: "noComment"
+            };
+            context.report(problem);
+          });
       }
     };
   }

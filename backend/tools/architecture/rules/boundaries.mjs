@@ -25,8 +25,7 @@ const messages = {
     "testing/, scripts/, database/ and @types/ serve tests, scripts and composition; production code does not import them.",
   entryScope: "{{entry}} does not import {{target}} from its own module.",
   layerEntry: "The {{layer}} layer does not use {{entry}} from its own module.",
-  layer:
-    "The {{from}} layer does not import {{to}}. {{from}} may use: {{allowed}}.",
+  layer: "The {{from}} layer does not import {{to}}. {{from}} may use: {{allowed}}.",
   subdomain:
     "The {{from}} subdomain does not import {{to}}. What two subdomains use moves up to core/."
 };
@@ -36,33 +35,38 @@ const sourceOf = node => {
   return node.source;
 };
 
-const isRequireCall = node =>
-  node.callee.type === "Identifier" && node.callee.name === "require";
+const isRequireCall = node => node.callee.type === "Identifier" && node.callee.name === "require";
+
+const docs = {
+  description: "Boundaries between modules, layers, kernel, clients, schema and composition"
+};
+
+const meta = {
+  type: "problem",
+  docs,
+  schema: [],
+  messages
+};
 
 export default {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Boundaries between modules, layers, kernel, clients, schema and composition"
-    },
-    schema: [],
-    messages
-  },
+  meta,
   create(context) {
     const importer = classify(repoRoot, context.physicalFilename);
     if (!importer) return {};
     const check = node => {
       const source = sourceOf(node);
-      const isStaticSource = [
-        source?.type === "Literal",
-        typeof source?.value === "string"
-      ].every(Boolean);
+      const isStaticSource = [source?.type === "Literal", typeof source?.value === "string"].every(
+        Boolean
+      );
       if (!isStaticSource) return;
       const target = resolveImport(context.physicalFilename, source.value);
-      const violation =
-        target && checkImport(importer, classify(repoRoot, target));
-      if (violation) context.report({ node: source, ...violation });
+      const violation = target && checkImport(importer, classify(repoRoot, target));
+      if (!violation) return;
+      const problem = {
+        node: source,
+        ...violation
+      };
+      context.report(problem);
     };
     return {
       ImportDeclaration: check,

@@ -5,6 +5,15 @@ import path from "node:path";
 import { limits } from "../limits.mjs";
 import { countChangedLines } from "./changedLines.mjs";
 
+const spawnOptions = {
+  encoding: "utf8"
+};
+
+const removalOptions = {
+  recursive: true,
+  force: true
+};
+
 const runJscpd = (jscpdBin, outputDir) =>
   spawnSync(
     process.execPath,
@@ -19,20 +28,17 @@ const runJscpd = (jscpdBin, outputDir) =>
       "--silent",
       "--absolute"
     ],
-    { encoding: "utf8" }
+    spawnOptions
   );
 
 const readUnknownClones = jscpdBin => {
   const outputDir = mkdtempSync(path.join(tmpdir(), "architecture-clones-"));
   try {
     runJscpd(jscpdBin, outputDir);
-    const report = readFileSync(
-      path.join(outputDir, "jscpd-report.json"),
-      "utf8"
-    );
+    const report = readFileSync(path.join(outputDir, "jscpd-report.json"), "utf8");
     return JSON.parse(report).duplicates.filter(clone => clone.isNew);
   } finally {
-    rmSync(outputDir, { recursive: true, force: true });
+    rmSync(outputDir, removalOptions);
   }
 };
 
@@ -48,8 +54,7 @@ const toClone = clone => ({
 });
 
 const isWrittenInThisBranch = fragment =>
-  countChangedLines(fragment.file, fragment.start, fragment.end) >=
-  limits.cloneChangedLines;
+  countChangedLines(fragment.file, fragment.start, fragment.end) >= limits.cloneChangedLines;
 
 export const findBranchClones = (jscpdBin, files = null) => {
   const targets = files && new Set(files);
@@ -57,8 +62,6 @@ export const findBranchClones = (jscpdBin, files = null) => {
   return readUnknownClones(jscpdBin)
     .map(toClone)
     .filter(clone =>
-      clone.fragments.some(
-        fragment => isTarget(fragment) && isWrittenInThisBranch(fragment)
-      )
+      clone.fragments.some(fragment => isTarget(fragment) && isWrittenInThisBranch(fragment))
     );
 };

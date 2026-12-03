@@ -89,19 +89,5 @@
     "packages": [
       "."
     ]
-  },
-  {
-    "name": "aipensa-web",
-    "profile": "frontend",
-    "packages": [
-      "."
-    ]
-  },
-  {
-    "name": "aipensadelivery",
-    "profile": "frontend",
-    "packages": [
-      "app"
-    ]
   }
 ]

@@ -8,6 +8,11 @@ const changedLineRuleArgs = Object.entries(changedLineRules).flatMap(([rule, lev
   `${rule}: ${level}`
 ]);
 
+const spawnOptions = {
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024
+};
+
 const eslintArgs = files => [
   "--config",
   "tools/architecture/eslint.config.mjs",
@@ -32,10 +37,10 @@ const toViolation = filePath => message => ({
 
 const touchesChangedLine = violation => {
   const isChanged = changedLineMatcher(violation.file);
-  const lines = Array.from(
-    { length: violation.endLine - violation.line + 1 },
-    (_, offset) => violation.line + offset
-  );
+  const lineCount = {
+    length: violation.endLine - violation.line + 1
+  };
+  const lines = Array.from(lineCount, (_, offset) => violation.line + offset);
   return lines.some(isChanged);
 };
 
@@ -45,10 +50,7 @@ const isReportable = violation => {
 };
 
 export const lintFiles = (eslintBin, files) => {
-  const run = spawnSync(process.execPath, [eslintBin, ...eslintArgs(files)], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024
-  });
+  const run = spawnSync(process.execPath, [eslintBin, ...eslintArgs(files)], spawnOptions);
   if (!run.stdout) throw new Error(run.stderr || "eslint did not respond");
   return JSON.parse(run.stdout)
     .flatMap(result => result.messages.map(toViolation(result.filePath)))

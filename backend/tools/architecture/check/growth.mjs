@@ -8,9 +8,7 @@ const countLines = text => text.replace(/\n$/, "").split("\n").length;
 
 const frozenOversizedFiles = () => {
   const suppressions = JSON.parse(readFileSync(suppressionsPath, "utf8"));
-  return new Set(
-    Object.keys(suppressions).filter(file => suppressions[file]["max-lines"])
-  );
+  return new Set(Object.keys(suppressions).filter(file => suppressions[file]["max-lines"]));
 };
 
 const lineCountAt = (ref, file) => {
@@ -32,8 +30,8 @@ const growthOf = file => ({
   after: countLines(readFileSync(file, "utf8"))
 });
 
-const grewBeyondTolerance = ({ before, after }) =>
-  before !== null && after - before > limits.legacyGrowthTolerance;
+const grewBeyondTolerance = growth =>
+  growth.before !== null && growth.after - growth.before > limits.legacyGrowthTolerance;
 
 export const findGrownLegacyFiles = files => {
   const frozen = frozenOversizedFiles();

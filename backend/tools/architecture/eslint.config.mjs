@@ -11,36 +11,58 @@ import * as rules from "./rules.mjs";
 
 assertValidManifest("serviceModules", serviceModules);
 
+const languageOptions = {
+  parser: tseslint.parser
+};
+
+const linterOptions = {
+  noInlineConfig: true,
+  reportUnusedDisableDirectives: "off"
+};
+
+const plugins = {
+  architecture,
+  sonarjs,
+  "import-x": importX,
+  "@typescript-eslint": tseslint.plugin
+};
+
+const baseRules = {
+  ...rules.readabilityRules,
+  ...rules.redundancyRules,
+  ...rules.structureRules
+};
+
 export default defineConfig([
   globalIgnores(paths.ignoredPaths),
   {
     files: paths.sourceFiles,
-    languageOptions: { parser: tseslint.parser },
-    linterOptions: {
-      noInlineConfig: true,
-      reportUnusedDisableDirectives: "off"
-    },
-    plugins: {
-      architecture,
-      sonarjs,
-      "import-x": importX,
-      "@typescript-eslint": tseslint.plugin
-    },
-    rules: {
-      ...rules.readabilityRules,
-      ...rules.redundancyRules,
-      ...rules.structureRules
-    }
+    languageOptions,
+    linterOptions,
+    plugins,
+    rules: baseRules
   },
   {
     files: paths.sourceFiles,
     ignores: paths.testFiles,
     rules: rules.sizeRules
   },
-  { files: paths.routeFiles, rules: rules.routeFileRules },
-  { files: paths.publicEntries, rules: rules.publicEntryRules },
-  { files: paths.aggregatorFiles, rules: rules.aggregatorRules },
-  { files: paths.expressErrorHandlers, rules: rules.expressErrorHandlerRules },
+  {
+    files: paths.routeFiles,
+    rules: rules.routeFileRules
+  },
+  {
+    files: paths.publicEntries,
+    rules: rules.publicEntryRules
+  },
+  {
+    files: paths.aggregatorFiles,
+    rules: rules.aggregatorRules
+  },
+  {
+    files: paths.expressErrorHandlers,
+    rules: rules.expressErrorHandlerRules
+  },
   {
     files: paths.newCodeAreas,
     ignores: paths.testFiles,

@@ -1,10 +1,6 @@
 import path from "node:path";
 import { classify } from "../boundaries/classify.mjs";
-import {
-  clientFileName,
-  testFileSuffix,
-  vagueFileStem
-} from "../structure.mjs";
+import { clientFileName, testFileSuffix, vagueFileStem } from "../structure.mjs";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
@@ -16,22 +12,18 @@ const stemOf = fileName => fileName.replace(testFileSuffix, "").split(".")[0];
 
 const withoutTestSuffix = fileName => fileName.replace(testFileSuffix, "");
 
-const entryProblem = element =>
-  element.app.entries[element.entry] ? null : "unknownEntry";
+const entryProblem = element => (element.app.entries[element.entry] ? null : "unknownEntry");
 
 const layerProblem = element => {
   const layerRule = element.app.layers[element.layer];
   const maxDepth = layerRule.allowsProviderFolder ? 2 : 1;
   if (element.rest.length > maxDepth) return "nestedLayer";
-  const hasInvalidSubName = [
-    element.sub !== null,
-    !kebabCase.test(element.sub ?? "")
-  ].every(Boolean);
+  const hasInvalidSubName = [element.sub !== null, !kebabCase.test(element.sub ?? "")].every(
+    Boolean
+  );
   if (hasInvalidSubName) return "subName";
   const fileName = withoutTestSuffix(element.rest.at(-1));
-  return layerRule.fileNames.some(pattern => pattern.test(fileName))
-    ? null
-    : "fileName";
+  return layerRule.fileNames.some(pattern => pattern.test(fileName)) ? null : "fileName";
 };
 
 const unitProblem = element => {
@@ -62,9 +54,7 @@ const clientsProblem = element => {
     [element.segments[1], ...folders].every(folder => kebabCase.test(folder))
   ].every(Boolean);
   if (!isKnownFolder) return "clientsFolder";
-  return clientFileName.test(withoutTestSuffix(rest.at(-1)))
-    ? null
-    : "clientsFileName";
+  return clientFileName.test(withoutTestSuffix(rest.at(-1))) ? null : "clientsFileName";
 };
 
 const schemaModelFile = /^[A-Z][A-Za-z0-9]*\.ts$/;
@@ -113,51 +103,63 @@ const describe = element => ({
   patterns: (element.app.layers[element.layer]?.fileNames ?? []).join("  ")
 });
 
+const docs = {
+  description: "A new file is born in the right place with the right name"
+};
+
+const messages = {
+  unknownArea:
+    "src/ holds only modules/, composition/, clients/, schema/, platform/, shared/, testing/, scripts/, database/ and @types/, plus app.ts, server.ts and config.ts at the root.",
+  vagueName:
+    "Vague name (utils, helpers, common, misc, manager, *Service). Name the file after what it does.",
+  unknownUnit:
+    "{{unitsDir}}/{{unit}} is not in tools/architecture/modules.mjs. A new module only with its own table or external integration; otherwise it is a subdomain of an existing one.",
+  misplaced:
+    "File outside a layer. {{unitsDir}}/<name>/ holds only the entry files ({{entries}}) and the layers ({{layers}}), directly or inside a subdomain.",
+  flatComposition:
+    "Nothing loose at the root of composition/: each module's composition lives in composition/<module>/ (entry at composition/<module>/index.ts).",
+  unknownCompositionFolder:
+    "A composition/ folder is named after a module in tools/architecture/modules.mjs (or shared, for what several modules use).",
+  unknownEntry: "The root of {{unitsDir}}/{{unit}} holds only: {{entries}}.",
+  nestedLayer:
+    "A layer has no subfolder (only adapters/ accepts one folder per provider). A subdomain sits above the layer: {{unitsDir}}/{{unit}}/<subdomain>/{{layer}}/.",
+  clientsFolder:
+    "A client lives in clients/<service>/ or clients/<service>/<topic>/, in kebab-case, named after the service it calls.",
+  clientsFileName: "A clients/ file is named in camelCase after what it calls.",
+  schemaFolder:
+    "A model lives in schema/<module>/ or schema/<module>/<topic>/, named after the module in modules.mjs.",
+  schemaFileName: "A schema/ file is named after the model in PascalCase.",
+  subName: "Subdomain name in kebab-case, in English.",
+  fileName: "File name outside the {{layer}} layer pattern: {{patterns}}"
+};
+
+const meta = {
+  type: "problem",
+  docs,
+  schema: [],
+  messages
+};
+
 export default {
-  meta: {
-    type: "problem",
-    docs: {
-      description: "A new file is born in the right place with the right name"
-    },
-    schema: [],
-    messages: {
-      unknownArea:
-        "src/ holds only modules/, composition/, clients/, schema/, platform/, shared/, testing/, scripts/, database/ and @types/, plus app.ts, server.ts and config.ts at the root.",
-      vagueName:
-        "Vague name (utils, helpers, common, misc, manager, *Service). Name the file after what it does.",
-      unknownUnit:
-        "{{unitsDir}}/{{unit}} is not in tools/architecture/modules.mjs. A new module only with its own table or external integration; otherwise it is a subdomain of an existing one.",
-      misplaced:
-        "File outside a layer. {{unitsDir}}/<name>/ holds only the entry files ({{entries}}) and the layers ({{layers}}), directly or inside a subdomain.",
-      flatComposition:
-        "Nothing loose at the root of composition/: each module's composition lives in composition/<module>/ (entry at composition/<module>/index.ts).",
-      unknownCompositionFolder:
-        "A composition/ folder is named after a module in tools/architecture/modules.mjs (or shared, for what several modules use).",
-      unknownEntry: "The root of {{unitsDir}}/{{unit}} holds only: {{entries}}.",
-      nestedLayer:
-        "A layer has no subfolder (only adapters/ accepts one folder per provider). A subdomain sits above the layer: {{unitsDir}}/{{unit}}/<subdomain>/{{layer}}/.",
-      clientsFolder:
-        "A client lives in clients/<service>/ or clients/<service>/<topic>/, in kebab-case, named after the service it calls.",
-      clientsFileName: "A clients/ file is named in camelCase after what it calls.",
-      schemaFolder:
-        "A model lives in schema/<module>/ or schema/<module>/<topic>/, named after the module in modules.mjs.",
-      schemaFileName: "A schema/ file is named after the model in PascalCase.",
-      subName: "Subdomain name in kebab-case, in English.",
-      fileName: "File name outside the {{layer}} layer pattern: {{patterns}}"
-    }
-  },
+  meta,
   create(context) {
     const element = classify(repoRoot, context.physicalFilename);
     const messageId = element && findProblem(element);
     if (!messageId) return {};
     return {
-      Program: node =>
-        context.report({
+      Program: node => {
+        const loc = {
+          line: 1,
+          column: 0
+        };
+        const problem = {
           node,
-          loc: { line: 1, column: 0 },
+          loc,
           messageId,
           data: describe(element)
-        })
+        };
+        context.report(problem);
+      }
     };
   }
 };

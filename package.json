@@ -2,15 +2,21 @@
   "name": "vemos-standards",
   "private": true,
   "type": "module",
+  "exports": {
+    "./eslint": "./package/eslint.mjs",
+    "./rules": "./scripts/standardsPlugin.mjs",
+    "./prettier": "./formatting/prettier.config.mjs"
+  },
   "scripts": {
-    "test": "node --test \"common/**/*.spec.mjs\"",
-    "lint": "eslint --config eslint.config.mjs common scripts backend frontend",
+    "test": "node --test \"common/**/*.spec.mjs\" \"formatting/**/*.spec.mjs\"",
+    "lint": "eslint --config eslint.config.mjs common scripts backend package formatting",
     "sync": "node scripts/sync.mjs",
     "drift": "node scripts/sync.mjs --check"
   },
   "devDependencies": {
     "eslint": "10.11.0",
     "eslint-plugin-sonarjs": "4.2.1",
+    "prettier": "3.10.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1"
   }

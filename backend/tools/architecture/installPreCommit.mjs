@@ -1,10 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gitOutput } from "./check/git.mjs";
 
@@ -31,12 +25,13 @@ const install = () => {
   if (!dir) return;
   const hookPath = path.join(dir, "pre-commit");
   if (isForeignHook(hookPath)) {
-    console.warn(
-      `${hookPath} already exists and is not the architecture hook; not overwritten.`
-    );
+    console.warn(`${hookPath} already exists and is not the architecture hook; not overwritten.`);
     return;
   }
-  mkdirSync(dir, { recursive: true });
+  const creationOptions = {
+    recursive: true
+  };
+  mkdirSync(dir, creationOptions);
   writeFileSync(hookPath, hookScript);
   chmodSync(hookPath, 0o755);
 };

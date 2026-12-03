@@ -5,30 +5,66 @@ import { parseArgs } from "node:util";
 
 const standardsRoot = path.resolve(import.meta.dirname, "..");
 
-const isSpec = file => file.endsWith(".spec.mjs");
-
 const profiles = {
   backend: [
-    { from: "common", to: "tools/architecture", accept: () => true },
-    { from: "backend/tools/architecture", to: "tools/architecture", accept: () => true },
-    { from: "backend/.claude/rules", to: ".claude/rules", accept: () => true }
-  ],
-  frontend: [
-    { from: "common/rules", to: "tools/standards/rules", accept: file => !isSpec(file) },
-    { from: "frontend/tools/standards", to: "tools/standards", accept: () => true }
+    {
+      from: "common",
+      to: "tools/architecture",
+      accept: file => file === "testing.mjs"
+    },
+    {
+      from: "backend/tools/architecture",
+      to: "tools/architecture",
+      accept: () => true
+    },
+    {
+      from: "backend/.claude/rules",
+      to: ".claude/rules",
+      accept: () => true
+    }
   ]
 };
 
 const versionFileOf = {
-  backend: "tools/architecture/standards-version.json",
-  frontend: "tools/standards/standards-version.json"
+  backend: "tools/architecture/standards-version.json"
 };
 
 const usage =
   "usage: node scripts/sync.mjs --repo <name in repos.json> --into <checkout of the repo> [--check]";
 
+const execOptions = {
+  encoding: "utf8"
+};
+
+const creationOptions = {
+  recursive: true
+};
+
+const repoOption = {
+  type: "string"
+};
+
+const intoOption = {
+  type: "string"
+};
+
+const checkOption = {
+  type: "boolean",
+  default: false
+};
+
+const options = {
+  repo: repoOption,
+  into: intoOption,
+  check: checkOption
+};
+
+const argumentOptions = {
+  options
+};
+
 const gitInStandards = (...args) =>
-  execFileSync("git", ["-C", standardsRoot, ...args], { encoding: "utf8" });
+  execFileSync("git", ["-C", standardsRoot, ...args], execOptions);
 
 const trackedFiles = directory =>
   gitInStandards("ls-files", "-z", "--", directory)
@@ -37,12 +73,12 @@ const trackedFiles = directory =>
     .map(file => path.relative(directory, file));
 
 const plannedCopies = profile =>
-  profiles[profile].flatMap(({ from, to, accept }) =>
-    trackedFiles(from)
-      .filter(accept)
+  profiles[profile].flatMap(entry =>
+    trackedFiles(entry.from)
+      .filter(entry.accept)
       .map(file => ({
-        source: path.join(standardsRoot, from, file),
-        managedPath: path.join(to, file)
+        source: path.join(standardsRoot, entry.from, file),
+        managedPath: path.join(entry.to, file)
       }))
   );
 
@@ -51,8 +87,7 @@ const isSameContent = (source, destination) => {
   return readFileSync(source).equals(readFileSync(destination));
 };
 
-const readRepos = () =>
-  JSON.parse(readFileSync(path.join(standardsRoot, "repos.json"), "utf8"));
+const readRepos = () => JSON.parse(readFileSync(path.join(standardsRoot, "repos.json"), "utf8"));
 
 const findRepo = name => {
   const repo = readRepos().find(entry => entry.name === name);
@@ -76,7 +111,10 @@ const assertPackageExists = target => {
 };
 
 const reportDrift = (label, drifted, stale) => {
-  const problems = [...drifted.map(file => `differs: ${file}`), ...stale.map(file => `stale: ${file}`)];
+  const problems = [
+    ...drifted.map(file => `differs: ${file}`),
+    ...stale.map(file => `stale: ${file}`)
+  ];
   if (!problems.length) {
     console.log(`${label}: in sync`);
     return 0;
@@ -95,7 +133,10 @@ const writeVersion = (versionFile, files) => {
   writeFileSync(versionFile, `${JSON.stringify(version, null, 2)}\n`);
 };
 
-const syncPackage = ({ label, profile, target, isCheck }) => {
+const syncPackage = syncTarget => {
+  const label = syncTarget.label;
+  const profile = syncTarget.profile;
+  const target = syncTarget.target;
   assertPackageExists(target);
   const versionFile = path.join(target, versionFileOf[profile]);
   const copies = plannedCopies(profile);
@@ -106,11 +147,16 @@ const syncPackage = ({ label, profile, target, isCheck }) => {
   const stale = readPreviousManaged(versionFile)
     .filter(file => !managedFiles.includes(file))
     .filter(file => existsSync(path.join(target, file)));
-  if (isCheck) return reportDrift(label, drifted.map(copy => copy.managedPath), stale);
-  drifted.forEach(({ source, managedPath }) => {
-    const destination = path.join(target, managedPath);
-    mkdirSync(path.dirname(destination), { recursive: true });
-    cpSync(source, destination);
+  if (syncTarget.isCheck)
+    return reportDrift(
+      label,
+      drifted.map(copy => copy.managedPath),
+      stale
+    );
+  drifted.forEach(copy => {
+    const destination = path.join(target, copy.managedPath);
+    mkdirSync(path.dirname(destination), creationOptions);
+    cpSync(copy.source, destination);
   });
   stale.forEach(file => rmSync(path.join(target, file)));
   writeVersion(versionFile, managedFiles);
@@ -119,30 +165,26 @@ const syncPackage = ({ label, profile, target, isCheck }) => {
 };
 
 const main = () => {
-  const { values } = parseArgs({
-    options: {
-      repo: { type: "string" },
-      into: { type: "string" },
-      check: { type: "boolean", default: false }
-    }
-  });
+  const parsed = parseArgs(argumentOptions);
+  const values = parsed.values;
   const hasRequiredArgs = [values.repo, values.into].every(Boolean);
   if (!hasRequiredArgs) {
     console.error(usage);
     process.exitCode = 1;
     return;
   }
-  const { name, profile, packages } = findRepo(values.repo);
+  const repo = findRepo(values.repo);
   if (!values.check) assertCleanStandards();
   const checkout = path.resolve(values.into);
-  const exitCodes = packages.map(packagePath =>
-    syncPackage({
-      label: `${name}/${packagePath}`,
-      profile,
+  const exitCodes = repo.packages.map(packagePath => {
+    const syncTarget = {
+      label: `${repo.name}/${packagePath}`,
+      profile: repo.profile,
       target: path.join(checkout, packagePath),
       isCheck: values.check
-    })
-  );
+    };
+    return syncPackage(syncTarget);
+  });
   process.exitCode = Math.max(0, ...exitCodes);
 };
 

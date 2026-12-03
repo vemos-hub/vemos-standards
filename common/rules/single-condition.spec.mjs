@@ -3,17 +3,32 @@ import { createRuleTester } from "../testing.mjs";
 
 const conditionChain = code => ({
   code,
-  errors: [{ messageId: "conditionChain" }]
+  errors: [
+    {
+      messageId: "conditionChain"
+    }
+  ]
 });
 
 const unnamedCombination = code => ({
   code,
-  errors: [{ messageId: "unnamedCombination" }]
+  errors: [
+    {
+      messageId: "unnamedCombination"
+    }
+  ]
 });
 
-const namedChain = code => ({ code, errors: [{ messageId: "namedChain" }] });
+const namedChain = code => ({
+  code,
+  errors: [
+    {
+      messageId: "namedChain"
+    }
+  ]
+});
 
-createRuleTester().run("architecture/single-condition", singleCondition, {
+const cases = {
   valid: [
     "if (isReady) start();",
     "const isReady = [hasOrder, !isClosed].every(Boolean);\nif (isReady) start();",
@@ -48,4 +63,6 @@ createRuleTester().run("architecture/single-condition", singleCondition, {
     namedChain("class Order { isOpen = isPaid || isFree; }"),
     namedChain("const flags = { isOpen: isPaid || isFree };")
   ]
-});
+};
+
+createRuleTester().run("architecture/single-condition", singleCondition, cases);

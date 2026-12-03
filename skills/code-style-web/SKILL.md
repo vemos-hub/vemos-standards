@@ -20,6 +20,10 @@ A hook rejects these on every edit. Write them right the first time.
   const isOpenAndEmpty = [isOpen, !items.length].every(Boolean);
   if (isOpenAndEmpty) close();
   ```
+- **Lines up to 100 columns.** Prettier formats to that width with the shared config (`"prettier": "vemos-standards/prettier"` in `package.json`; `npx prettier --write <file>`). A line that only overflows because of a string, template literal, regex or comment passes, since Prettier cannot break it.
+- **Every object literal breaks lines**: `{` then one property per line, `}` on its own line, even with one property. Only exception: an object made only of `on*` callbacks in shorthand (`{ onSuccess, onError }`).
+- **No object destructuring.** Read properties from the named object (`order.total`). Exception: the props in a component signature. Array destructuring is fine.
+- **An object passed to a function or nested in another object goes into a named `const` first**, then the call or the outer object takes the name (`{ customer }`, not `{ customer: { ... } }`). Same `on*` callback exception.
 - **An object type is a named `interface`**, one property per line, no inline nested `{ ... }`. `type` only for unions, literals and aliases.
   ```ts
   type Order = { customer: { name: string } };
@@ -92,7 +96,6 @@ A hook rejects these on every edit. Write them right the first time.
 ## Formatting
 
 - A call, signature or array fits on one line or has one item per line. Never half broken.
-- An object with more than one property has one property per line.
 - An object argument goes through a named variable: hooks, emits, helpers, mutations. A literal used twice becomes one constant.
   ```ts
   const handles = useTrimHandles({ duration, maxDuration }, frames.length);
@@ -118,7 +121,7 @@ A hook rejects these on every edit. Write them right the first time.
 - A single expression per branch uses a ternary instead of an `if`/`else` pair (outside JSX).
 - Assign, then check: `const order = findOrder(id);` and then `if (!order) ...`, never the lookup inside the condition.
 - No redundant guard: check whether a later line already handles the case. No guard against a state the types rule out.
-- No object destructuring outside a component signature; array destructuring is fine. Exception: a `const` alias that carries a narrowing into a closure.
+- No object destructuring outside a component signature (lint: `no-destructuring`); array destructuring is fine.
   ```ts
   const { id, status } = order;
   sendReceipt(id, status);

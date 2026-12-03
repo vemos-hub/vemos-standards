@@ -3,11 +3,21 @@ import { limits } from "../limits.mjs";
 
 export const crowdedFoldersPath = "tools/architecture/crowded-folders.json";
 
-const emptyBaseline = () => ({ version: 1, folders: {} });
+const emptyBaseline = () => {
+  const folders = {};
+  return {
+    version: 1,
+    folders
+  };
+};
 
-export const crowdedFoldersOf = json => ({ version: 1, folders: json?.folders ?? {} });
+export const crowdedFoldersOf = json => ({
+  version: 1,
+  folders: json?.folders ?? {}
+});
 
-export const parseCrowdedFolders = text => (text ? crowdedFoldersOf(JSON.parse(text)) : emptyBaseline());
+export const parseCrowdedFolders = text =>
+  text ? crowdedFoldersOf(JSON.parse(text)) : emptyBaseline();
 
 export const readCrowdedFolders = () => {
   try {
@@ -35,7 +45,10 @@ export const prunedCrowdedFolders = (baseline, countOf) => {
     .map(([folder, frozen]) => [folder, Math.min(frozen, countOf(folder))])
     .filter(([, count]) => count > limits.folderCodeFiles)
     .sort(([left], [right]) => left.localeCompare(right));
-  return { version: 1, folders: Object.fromEntries(folders) };
+  return {
+    version: 1,
+    folders: Object.fromEntries(folders)
+  };
 };
 
 export const writeCrowdedFolders = baseline => {

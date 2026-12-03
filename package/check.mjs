@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { changedLineRules } from "./config.mjs";
+import { changedLineRules } from "./eslint.mjs";
 
-const packageRoot = path.resolve(import.meta.dirname, "../..");
+const packageRoot = process.cwd();
 const lintedExtensions = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const eslintBin = path.join(packageRoot, "node_modules/.bin/eslint");
 const hunkHeader = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
@@ -13,13 +13,15 @@ const changedLineRuleArgs = Object.entries(changedLineRules).flatMap(([rule, lev
   `${rule}: ${level}`
 ]);
 
-const run = (command, args, input) =>
-  spawnSync(command, args, {
+const run = (command, args, input) => {
+  const spawnOptions = {
     cwd: packageRoot,
     encoding: "utf8",
     input,
     maxBuffer: 64 * 1024 * 1024
-  });
+  };
+  return spawnSync(command, args, spawnOptions);
+};
 
 const succeeded = (result, description) => {
   if (result.error) throw new Error(`${description} failed: ${result.error.message}`);
@@ -38,7 +40,10 @@ const stagedFiles = () => {
 const toRange = ([, start, count]) => {
   const first = Number(start);
   const size = count === undefined ? 1 : Number(count);
-  return { first, last: first + size - 1 };
+  return {
+    first,
+    last: first + size - 1
+  };
 };
 
 const existsInHead = file => run("git", ["cat-file", "-e", `HEAD:./${file}`]).status === 0;
@@ -49,7 +54,10 @@ const stagedRenameSources = () => {
     "git diff"
   );
   const fields = renames.stdout.split("\0").filter(Boolean);
-  const entries = Array.from({ length: fields.length / 3 }, (_, index) => [
+  const renameCount = {
+    length: fields.length / 3
+  };
+  const entries = Array.from(renameCount, (_, index) => [
     fields[index * 3 + 2],
     fields[index * 3 + 1]
   ]);
@@ -126,8 +134,8 @@ const describe = file => message =>
 
 const standardsViolations = (file, report, renameSources) => {
   const ranges = stagedChangedRanges(file, renameSources);
-  return report.flatMap(({ messages }) =>
-    messages
+  return report.flatMap(result =>
+    result.messages
       .filter(message => Object.hasOwn(changedLineRules, message.ruleId ?? ""))
       .filter(touchesChange(ranges))
       .map(describe(file))
@@ -136,7 +144,9 @@ const standardsViolations = (file, report, renameSources) => {
 
 const main = () => {
   if (!existsSync(eslintBin)) {
-    console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
+    console.warn(
+      `${packageRoot}: eslint is not installed; run npm install to enable the standards check.`
+    );
     return 0;
   }
   if (isMerging()) return 0;

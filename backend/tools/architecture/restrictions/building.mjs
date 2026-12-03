@@ -8,20 +8,15 @@ const restrictedSpecifier = (regex, message, allowTypeImports) => ({
 });
 
 export const packages = (names, message, allowTypeImports = false) =>
-  names.map(name =>
-    restrictedSpecifier(
-      `^${escapeRegex(name)}(/.*)?$`,
-      message,
-      allowTypeImports
-    )
-  );
+  names.map(name => restrictedSpecifier(`^${escapeRegex(name)}(/.*)?$`, message, allowTypeImports));
 
 export const packageScopes = (scopes, message, allowTypeImports = false) =>
-  scopes.map(scope =>
-    restrictedSpecifier(`^${escapeRegex(scope)}/`, message, allowTypeImports)
-  );
+  scopes.map(scope => restrictedSpecifier(`^${escapeRegex(scope)}/`, message, allowTypeImports));
 
-export const syntax = (selector, message) => ({ selector, message });
+export const syntax = (selector, message) => ({
+  selector,
+  message
+});
 
 export const readEnv = syntax(
   "MemberExpression[object.name='process'][property.name='env']",
@@ -59,13 +54,18 @@ export const unitLayerGlobs = (unitsRoot, layer) => [
   `${unitsRoot}/*/*/${layer}/**`
 ];
 
-export const restrictionSet = (files, rule) => ({
-  files,
-  rules: {
+export const restrictionSet = (files, rule) => {
+  const rules = {
     "@typescript-eslint/no-restricted-imports": [
       "error",
-      { patterns: rule.packages }
+      {
+        patterns: rule.packages
+      }
     ],
     "no-restricted-syntax": ["error", ...rule.syntax]
-  }
-});
+  };
+  return {
+    files,
+    rules
+  };
+};

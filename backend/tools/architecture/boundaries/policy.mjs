@@ -1,8 +1,11 @@
-import { coreSubdomain } from "../structure.mjs";
+import { coreSubdomain, sharedSubdomainsByUnit } from "../structure.mjs";
 
 const allow = null;
 
-const deny = (messageId, data = {}) => ({ messageId, data });
+const deny = (messageId, data = {}) => ({
+  messageId,
+  data
+});
 
 const unitPath = element => `${element.app.unitsDir}/${element.unit}`;
 
@@ -22,66 +25,82 @@ const fromEntryOfSameUnit = (from, to) => {
   const entryRule = from.app.entries[from.entry];
   if (!entryRule) return allow;
   if (canEntryReach(entryRule, to)) return allow;
-  return deny("entryScope", {
+  const entryScope = {
     entry: from.entry,
     target: to.layer ?? to.entry
-  });
+  };
+  return deny("entryScope", entryScope);
 };
 
+const isSharedSubdomain = to => (sharedSubdomainsByUnit[to.unit] ?? []).includes(to.sub);
+
 const isReachableSubdomain = (from, to) =>
-  to.sub === from.sub || to.sub === coreSubdomain;
+  [to.sub === from.sub, to.sub === coreSubdomain, isSharedSubdomain(to)].some(Boolean);
 
 const fromLayerOfSameUnit = (from, to) => {
   const layerRule = from.app.layers[from.layer];
   if (to.entry) {
-    return layerRule.entries.includes(to.entry)
-      ? allow
-      : deny("layerEntry", { layer: from.layer, entry: to.entry });
+    const layerEntry = {
+      layer: from.layer,
+      entry: to.entry
+    };
+    return layerRule.entries.includes(to.entry) ? allow : deny("layerEntry", layerEntry);
   }
   if (!isReachableSubdomain(from, to)) {
-    return deny("subdomain", { from: from.sub, to: to.sub });
+    const subdomainCrossing = {
+      from: from.sub,
+      to: to.sub
+    };
+    return deny("subdomain", subdomainCrossing);
   }
-  return layerRule.imports.includes(to.layer)
-    ? allow
-    : deny("layer", {
-        from: from.layer,
-        to: to.layer,
-        allowed: layerRule.imports.join(", ")
-      });
+  const layerCrossing = {
+    from: from.layer,
+    to: to.layer,
+    allowed: layerRule.imports.join(", ")
+  };
+  return layerRule.imports.includes(to.layer) ? allow : deny("layer", layerCrossing);
 };
 
 const withinUnit = (from, to) => {
   const isOutsideLayering = [from.isTest, from.misplaced, to.misplaced].some(Boolean);
   if (isOutsideLayering) return allow;
-  return from.entry
-    ? fromEntryOfSameUnit(from, to)
-    : fromLayerOfSameUnit(from, to);
+  return from.entry ? fromEntryOfSameUnit(from, to) : fromLayerOfSameUnit(from, to);
 };
 
-const declaresDependency = (from, to) =>
-  from.app.units[from.unit]?.includes(to.unit);
+const denyPrivate = to => {
+  const privateTarget = {
+    target: unitPath(to)
+  };
+  return deny("private", privateTarget);
+};
+
+const declaresDependency = (from, to) => from.app.units[from.unit]?.includes(to.unit);
 
 const intoUnitEntryFromOutside = (from, to) => {
   const audience = to.app.entries[to.entry]?.importedBy;
-  if (!audience) return deny("private", { target: unitPath(to) });
+  if (!audience) return denyPrivate(to);
   if (!importersByAudience[audience](from)) {
-    return deny("entryAudience", { entry: `${unitPath(to)}/${to.entry}` });
+    const audienceEntry = {
+      entry: `${unitPath(to)}/${to.entry}`
+    };
+    return deny("entryAudience", audienceEntry);
   }
-  const isUndeclaredUnitImport = [
-    from.area === "unit",
-    !declaresDependency(from, to)
-  ].every(Boolean);
+  const isUndeclaredUnitImport = [from.area === "unit", !declaresDependency(from, to)].every(
+    Boolean
+  );
   if (isUndeclaredUnitImport) {
-    return deny("undeclared", { from: from.unit, to: to.unit });
+    const undeclaredDependency = {
+      from: from.unit,
+      to: to.unit
+    };
+    return deny("undeclared", undeclaredDependency);
   }
   return allow;
 };
 
 const intoUnitFromOutside = (from, to) => {
   if (to.misplaced) return allow;
-  return to.layer
-    ? deny("private", { target: unitPath(to) })
-    : intoUnitEntryFromOutside(from, to);
+  return to.layer ? denyPrivate(to) : intoUnitEntryFromOutside(from, to);
 };
 
 const intoUnit = (from, to) => {
@@ -91,33 +110,31 @@ const intoUnit = (from, to) => {
 
 const isProductionUnitCode = from => from.area === "unit" && !from.isTest;
 
-const intoComposition = from =>
-  isProductionUnitCode(from)
-    ? deny("compositionOnly", { unit: unitPath(from) })
-    : allow;
+const intoComposition = from => {
+  const importingUnit = {
+    unit: unitPath(from)
+  };
+  return isProductionUnitCode(from) ? deny("compositionOnly", importingUnit) : allow;
+};
 
 const intoClients = from => {
   const isOutsideClientsRule = [!isProductionUnitCode(from), !from.layer].some(Boolean);
   if (isOutsideClientsRule) return allow;
-  return from.app.layers[from.layer].reachesClients
-    ? allow
-    : deny("clientsLayer", { layer: from.layer });
+  const importingLayer = {
+    layer: from.layer
+  };
+  return from.app.layers[from.layer].reachesClients ? allow : deny("clientsLayer", importingLayer);
 };
 
 const intoSupport = from => {
-  const canUseSupport = [
-    from.isTest,
-    ["composition", "support"].includes(from.area)
-  ].some(Boolean);
+  const canUseSupport = [from.isTest, ["composition", "support"].includes(from.area)].some(Boolean);
   return canUseSupport ? allow : deny("supportOnly");
 };
 
 const isDomainOfUnit = to => to.area === "unit" && to.layer === "domain";
 
 const fromSchema = to => {
-  const canSchemaReach = [["schema", "kernel"].includes(to.area), isDomainOfUnit(to)].some(
-    Boolean
-  );
+  const canSchemaReach = [["schema", "kernel"].includes(to.area), isDomainOfUnit(to)].some(Boolean);
   return canSchemaReach ? allow : deny("schemaIsolation");
 };
 
