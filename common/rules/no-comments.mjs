@@ -17,8 +17,7 @@ const noComments = {
   meta: {
     type: "suggestion",
     docs: {
-      description:
-        "Forbids comments; code explains itself through names and structure"
+      description: "Forbids comments; code explains itself through names and structure"
     },
     schema: [],
     messages: {
@@ -34,7 +33,10 @@ const noComments = {
           .filter(comment => comment.type !== "Shebang")
           .filter(comment => !isToolingDirective(comment))
           .forEach(comment =>
-            context.report({ loc: comment.loc, messageId: "noComment" })
+            context.report({
+              loc: comment.loc,
+              messageId: "noComment"
+            })
           );
       }
     };

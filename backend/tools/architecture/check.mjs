@@ -21,22 +21,27 @@ import {
 } from "./check/baselines.mjs";
 
 const projectRoot = path.resolve(import.meta.dirname, "../..");
-const failureExitCode = { hook: 2, staged: 1, files: 1, clones: 1 };
+const failureExitCode = {
+  hook: 2,
+  staged: 1,
+  files: 1,
+  clones: 1
+};
 const modeFlags = ["hook", "staged", "clones"];
 
 const guidance =
   "Architecture rules live in .claude/rules/. Fix new code; what already existed stays frozen in the baseline.";
 
-const readMode = argv =>
-  modeFlags.find(mode => argv.includes(`--${mode}`)) ?? "files";
+const readMode = argv => modeFlags.find(mode => argv.includes(`--${mode}`)) ?? "files";
 
 const fail = (mode, report) => {
   console.error(`${report}\n\n${guidance}`);
   return failureExitCode[mode];
 };
 
-const checkFiles = ({ mode, files, bins, extra = {} }) => {
-  const targets = onlyArchitectureTargets(files);
+const checkFiles = options => {
+  const bins = options.bins;
+  const targets = onlyArchitectureTargets(options.files);
   const hasTargets = targets.length > 0;
   const shouldCheckClones = [Boolean(bins.jscpd), hasTargets].every(Boolean);
   const result = {
@@ -44,20 +49,16 @@ const checkFiles = ({ mode, files, bins, extra = {} }) => {
     grownFiles: findGrownLegacyFiles(targets),
     newFileProblems: findNewFileProblems(targets),
     newClones: shouldCheckClones ? findBranchClones(bins.jscpd, targets) : [],
-    ...extra
+    ...options.extra
   };
-  return hasProblems(result) ? fail(mode, formatReport(result)) : 0;
+  return hasProblems(result) ? fail(options.mode, formatReport(result)) : 0;
 };
 
 const warnPartiallyStaged = files => {
-  const partial = nulSeparated(
-    gitOutput("diff", "--name-only", "-z", "--", ...files)
-  );
+  const partial = nulSeparated(gitOutput("diff", "--name-only", "-z", "--", ...files));
   if (partial.length) {
     console.error(
-      `Warning: ${partial.join(
-        ", "
-      )} has unstaged changes; the checker read the file on disk.`
+      `Warning: ${partial.join(", ")} has unstaged changes; the checker read the file on disk.`
     );
   }
 };
@@ -69,7 +70,11 @@ const checkHookEdit = (edited, bins) => {
       `${edited} is not edited by hand: the baseline only shrinks, via npm run arch:prune.`
     );
   }
-  return checkFiles({ mode: "hook", files: [edited].filter(Boolean), bins });
+  return checkFiles({
+    mode: "hook",
+    files: [edited].filter(Boolean),
+    bins
+  });
 };
 
 const checkStaged = bins => {
@@ -83,9 +88,7 @@ const checkStaged = bins => {
     bins,
     extra: {
       baselineGrowth: findBaselineGrowth(renames),
-      destructiveMigrations: findDestructiveMigrations(files, file =>
-        readFileSync(file, "utf8")
-      )
+      destructiveMigrations: findDestructiveMigrations(files, file => readFileSync(file, "utf8"))
     }
   });
 };
@@ -96,24 +99,24 @@ const checkBranchClones = bins => {
 };
 
 const runners = {
-  files: (input, bins) => checkFiles({ mode: "files", files: input, bins }),
+  files: (input, bins) =>
+    checkFiles({
+      mode: "files",
+      files: input,
+      bins
+    }),
   hook: ([edited], bins) => checkHookEdit(edited, bins),
   staged: (input, bins) => checkStaged(bins),
   clones: (input, bins) => checkBranchClones(bins)
 };
 
 const readInput = (mode, argv) =>
-  mode === "hook"
-    ? editedFileFromHook()
-    : argv.filter(arg => !arg.startsWith("--"));
+  mode === "hook" ? editedFileFromHook() : argv.filter(arg => !arg.startsWith("--"));
 
-const needsTools = (mode, input) =>
-  mode !== "hook" || onlyArchitectureTargets(input).length > 0;
+const needsTools = (mode, input) => mode !== "hook" || onlyArchitectureTargets(input).length > 0;
 
 const reportMissingTools = mode => {
-  console.error(
-    "Architecture tools are not installed in this checkout: run npm install."
-  );
+  console.error("Architecture tools are not installed in this checkout: run npm install.");
   return mode === "staged" ? 0 : failureExitCode[mode];
 };
 
@@ -128,7 +131,10 @@ const run = argv => {
   process.chdir(projectRoot);
   const mode = readMode(argv);
   const input = readInput(mode, argv);
-  const bins = { eslint: findBin("eslint"), jscpd: findBin("jscpd") };
+  const bins = {
+    eslint: findBin("eslint"),
+    jscpd: findBin("jscpd")
+  };
   if (!bins.eslint) {
     return needsTools(mode, input) ? reportMissingTools(mode) : 0;
   }

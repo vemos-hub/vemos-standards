@@ -15,7 +15,9 @@ export default defineConfig([
   globalIgnores(paths.ignoredPaths),
   {
     files: paths.sourceFiles,
-    languageOptions: { parser: tseslint.parser },
+    languageOptions: {
+      parser: tseslint.parser
+    },
     linterOptions: {
       noInlineConfig: true,
       reportUnusedDisableDirectives: "off"
@@ -37,10 +39,22 @@ export default defineConfig([
     ignores: paths.testFiles,
     rules: rules.sizeRules
   },
-  { files: paths.routeFiles, rules: rules.routeFileRules },
-  { files: paths.publicEntries, rules: rules.publicEntryRules },
-  { files: paths.aggregatorFiles, rules: rules.aggregatorRules },
-  { files: paths.expressErrorHandlers, rules: rules.expressErrorHandlerRules },
+  {
+    files: paths.routeFiles,
+    rules: rules.routeFileRules
+  },
+  {
+    files: paths.publicEntries,
+    rules: rules.publicEntryRules
+  },
+  {
+    files: paths.aggregatorFiles,
+    rules: rules.aggregatorRules
+  },
+  {
+    files: paths.expressErrorHandlers,
+    rules: rules.expressErrorHandlerRules
+  },
   {
     files: paths.newCodeAreas,
     ignores: paths.testFiles,

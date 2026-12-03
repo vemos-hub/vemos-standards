@@ -33,7 +33,9 @@ const toViolation = filePath => message => ({
 const touchesChangedLine = violation => {
   const isChanged = changedLineMatcher(violation.file);
   const lines = Array.from(
-    { length: violation.endLine - violation.line + 1 },
+    {
+      length: violation.endLine - violation.line + 1
+    },
     (_, offset) => violation.line + offset
   );
   return lines.some(isChanged);

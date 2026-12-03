@@ -143,9 +143,13 @@ line impossible to break.
 
 - **One line or fully expanded.** A call, signature and array fit on one
   line or have one item per line. Never half broken (`f(\n a, b\n)`).
-- **An object with more than one property: one per line**, including a literal
-  passed as a value. Prettier preserves the break after the `{`, so it
-  survives formatting.
+- **Every object literal breaks lines**, even with one property: `{`, one
+  property per line, `}` on its own line, including a literal passed as a
+  value. Prettier preserves the break after the `{`, so it survives
+  formatting. Lint: `expanded-object`.
+- **No object destructuring**, in declarations, parameters and loops: read
+  properties from the named object (`order.total`). Array destructuring is
+  fine. Lint: `no-destructuring`.
 - **An object as an argument goes through a named variable.** Never
   `notify(companyId, { action: "create", record })`: declare
   `const event = { ... }` and pass `event`. A literal used twice with the same

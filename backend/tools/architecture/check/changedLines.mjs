@@ -24,8 +24,7 @@ const changedRanges = (...paths) =>
     .filter(Boolean)
     .map(toRange);
 
-const inRanges = ranges => line =>
-  ranges.some(({ first, last }) => line >= first && line <= last);
+const inRanges = ranges => line => ranges.some(range => line >= range.first && line <= range.last);
 
 const lineMatcher = file => {
   if (existsAt(baseRef(), file)) return inRanges(changedRanges(file));
@@ -44,7 +43,9 @@ export const changedLineMatcher = file => {
 export const countChangedLines = (file, first, last) => {
   const isChanged = changedLineMatcher(file);
   return Array.from(
-    { length: last - first + 1 },
+    {
+      length: last - first + 1
+    },
     (_, offset) => first + offset
   ).filter(isChanged).length;
 };

@@ -57,7 +57,9 @@ const install = () => {
     console.warn(`${hookPath} already exists and is not the standards hook; not overwritten.`);
     return;
   }
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(dir, {
+    recursive: true
+  });
   writeFileSync(hookPath, hookScript);
   chmodSync(hookPath, 0o755);
 };

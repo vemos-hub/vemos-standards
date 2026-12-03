@@ -1,11 +1,22 @@
 import objectAsInterface from "./object-as-interface.mjs";
 import { createRuleTester } from "../testing.mjs";
 
-const typeAlias = code => ({ code, errors: [{ messageId: "typeAlias" }] });
+const typeAlias = code => ({
+  code,
+  errors: [
+    {
+      messageId: "typeAlias"
+    }
+  ]
+});
 
 const inlineObject = code => ({
   code,
-  errors: [{ messageId: "inlineObject" }]
+  errors: [
+    {
+      messageId: "inlineObject"
+    }
+  ]
 });
 
 createRuleTester().run("architecture/object-as-interface", objectAsInterface, {
@@ -29,7 +40,14 @@ createRuleTester().run("architecture/object-as-interface", objectAsInterface, {
     inlineObject("type Paid = Order & { paidAt: Date };"),
     {
       code: "type Attachment = { payload: { url: string } };",
-      errors: [{ messageId: "typeAlias" }, { messageId: "inlineObject" }]
+      errors: [
+        {
+          messageId: "typeAlias"
+        },
+        {
+          messageId: "inlineObject"
+        }
+      ]
     }
   ]
 });

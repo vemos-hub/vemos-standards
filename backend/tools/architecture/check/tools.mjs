@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 
 const resolveBin = packageName => {
   const manifestPath = require.resolve(`${packageName}/package.json`);
-  const { bin } = require(manifestPath);
+  const bin = require(manifestPath).bin;
   const relativeBin = typeof bin === "string" ? bin : bin[packageName];
   return path.join(path.dirname(manifestPath), relativeBin);
 };

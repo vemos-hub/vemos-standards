@@ -11,10 +11,7 @@ const statementLabels = {
 };
 
 const withoutNegation = node => {
-  const isNegation = [
-    node?.type === "UnaryExpression",
-    node?.operator === "!"
-  ].every(Boolean);
+  const isNegation = [node?.type === "UnaryExpression", node?.operator === "!"].every(Boolean);
   return isNegation ? withoutNegation(node.argument) : node;
 };
 
@@ -68,7 +65,9 @@ const singleCondition = {
         context.report({
           node: node.test,
           messageId: "unnamedCombination",
-          data: { statement: statementLabels[node.type] }
+          data: {
+            statement: statementLabels[node.type]
+          }
         });
         return;
       }
@@ -76,14 +75,22 @@ const singleCondition = {
       context.report({
         node: node.test,
         messageId: "conditionChain",
-        data: { statement: statementLabels[node.type] }
+        data: {
+          statement: statementLabels[node.type]
+        }
       });
     };
     const checkNamed = (target, value) => {
       const name = booleanNameOf(target);
       const isChainedBoolean = [Boolean(name), isChain(value)].every(Boolean);
       if (!isChainedBoolean) return;
-      context.report({ node: value, messageId: "namedChain", data: { name } });
+      context.report({
+        node: value,
+        messageId: "namedChain",
+        data: {
+          name
+        }
+      });
     };
     return {
       IfStatement: checkTest,

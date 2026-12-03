@@ -9,10 +9,8 @@ const objectAsInterface = {
     },
     schema: [],
     messages: {
-      typeAlias:
-        "{{name}} is an object shape: declare it as an interface, one property per line.",
-      inlineObject:
-        "Give this object shape a named interface instead of an inline { ... }."
+      typeAlias: "{{name}} is an object shape: declare it as an interface, one property per line.",
+      inlineObject: "Give this object shape a named interface instead of an inline { ... }."
     }
   },
   create(context) {
@@ -22,11 +20,16 @@ const objectAsInterface = {
           context.report({
             node: node.parent.id,
             messageId: "typeAlias",
-            data: { name: node.parent.id.name }
+            data: {
+              name: node.parent.id.name
+            }
           });
           return;
         }
-        context.report({ node, messageId: "inlineObject" });
+        context.report({
+          node,
+          messageId: "inlineObject"
+        });
       }
     };
   }

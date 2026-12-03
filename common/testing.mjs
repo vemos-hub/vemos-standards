@@ -15,6 +15,10 @@ export const createRuleTester = () =>
   new RuleTester({
     languageOptions: {
       parser: tseslint.parser,
-      parserOptions: { ecmaFeatures: { jsx: true } }
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true
+        }
+      }
     }
   });

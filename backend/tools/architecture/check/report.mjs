@@ -23,30 +23,30 @@ const formatLintGroup = ([file, violations]) =>
   [
     file,
     ...relevantViolations(file, violations).map(
-      ({ line, rule, text }) => `  ${line}  ${rule}  ${text}`
+      violation => `  ${violation.line}  ${violation.rule}  ${violation.text}`
     )
   ].join("\n");
 
-const formatGrowth = ({ file, before, after }) =>
-  `${file} is frozen above ${limits.fileLines} lines of code and grew ${
-    after - before
+const formatGrowth = growth =>
+  `${growth.file} is frozen above ${limits.fileLines} lines of code and grew ${
+    growth.after - growth.before
   } lines on this branch (tolerance: ${
     limits.legacyGrowthTolerance
   }). New code goes to the owning module or subdomain, called from here.`;
 
 const newFileMessages = {
-  unknownArea: ({ file }) =>
-    `${file} is a new file outside the known areas of src/. It is born in the owning module (modules/<m>), in clients/, platform/, shared/, schema/ or composition/; .claude/rules/backend-architecture.md has the map.`,
-  crowdedFolder: ({ file, folderCodeFiles, folderLimit }) =>
-    `${file} goes into a folder with ${folderCodeFiles} code files (limit: ${folderLimit ?? limits.folderCodeFiles}${folderLimit > limits.folderCodeFiles ? ", frozen in crowded-folders.json" : ""}). Split by topic: a subdomain in modules/<m>/<topic>/<layer>, or a subfolder in composition/<m>/.`
+  unknownArea: problem =>
+    `${problem.file} is a new file outside the known areas of src/. It is born in the owning module (modules/<m>), in clients/, platform/, shared/, schema/ or composition/; .claude/rules/backend-architecture.md has the map.`,
+  crowdedFolder: problem =>
+    `${problem.file} goes into a folder with ${problem.folderCodeFiles} code files (limit: ${problem.folderLimit ?? limits.folderCodeFiles}${problem.folderLimit > limits.folderCodeFiles ? ", frozen in crowded-folders.json" : ""}). Split by topic: a subdomain in modules/<m>/<topic>/<layer>, or a subfolder in composition/<m>/.`
 };
 
 const formatNewFileProblem = problem => newFileMessages[problem.kind](problem);
 
-const describeFragment = ({ file, start, end }) => `${file}:${start}-${end}`;
+const describeFragment = fragment => `${fragment.file}:${fragment.start}-${fragment.end}`;
 
-const formatClone = ({ fragments, lines }) =>
-  `New clone of ${lines} lines: ${fragments
+const formatClone = clone =>
+  `New clone of ${clone.lines} lines: ${clone.fragments
     .map(describeFragment)
     .join(" and ")}. Extract it to one place and reuse it.`;
 
@@ -54,10 +54,7 @@ export const formatClones = clones => {
   const hidden = clones.length - maxClonesShown;
   const shown = clones.slice(0, maxClonesShown).map(formatClone);
   return hidden > 0
-    ? [
-        ...shown,
-        `${hidden} more new clones; run npm run arch:dup for the full list.`
-      ]
+    ? [...shown, `${hidden} more new clones; run npm run arch:dup for the full list.`]
     : shown;
 };
 
@@ -74,8 +71,8 @@ const formatBaselineGrowth = entries =>
 
 const formatDestructiveMigrations = entries =>
   entries.map(
-    ({ file, operation }) =>
-      `${file} uses ${operation} in up. During the deploy the old version still runs and breaks: remove it in its own migration with -contract- in the name, in a PR after the code that stopped using it is in prod.`
+    migration =>
+      `${migration.file} uses ${migration.operation} in up. During the deploy the old version still runs and breaks: remove it in its own migration with -contract- in the name, in a PR after the code that stopped using it is in prod.`
   );
 
 export const formatReport = result =>

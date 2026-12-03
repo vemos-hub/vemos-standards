@@ -1,10 +1,6 @@
 import path from "node:path";
 import { classify } from "../boundaries/classify.mjs";
-import {
-  clientFileName,
-  testFileSuffix,
-  vagueFileStem
-} from "../structure.mjs";
+import { clientFileName, testFileSuffix, vagueFileStem } from "../structure.mjs";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
@@ -16,22 +12,18 @@ const stemOf = fileName => fileName.replace(testFileSuffix, "").split(".")[0];
 
 const withoutTestSuffix = fileName => fileName.replace(testFileSuffix, "");
 
-const entryProblem = element =>
-  element.app.entries[element.entry] ? null : "unknownEntry";
+const entryProblem = element => (element.app.entries[element.entry] ? null : "unknownEntry");
 
 const layerProblem = element => {
   const layerRule = element.app.layers[element.layer];
   const maxDepth = layerRule.allowsProviderFolder ? 2 : 1;
   if (element.rest.length > maxDepth) return "nestedLayer";
-  const hasInvalidSubName = [
-    element.sub !== null,
-    !kebabCase.test(element.sub ?? "")
-  ].every(Boolean);
+  const hasInvalidSubName = [element.sub !== null, !kebabCase.test(element.sub ?? "")].every(
+    Boolean
+  );
   if (hasInvalidSubName) return "subName";
   const fileName = withoutTestSuffix(element.rest.at(-1));
-  return layerRule.fileNames.some(pattern => pattern.test(fileName))
-    ? null
-    : "fileName";
+  return layerRule.fileNames.some(pattern => pattern.test(fileName)) ? null : "fileName";
 };
 
 const unitProblem = element => {
@@ -62,9 +54,7 @@ const clientsProblem = element => {
     [element.segments[1], ...folders].every(folder => kebabCase.test(folder))
   ].every(Boolean);
   if (!isKnownFolder) return "clientsFolder";
-  return clientFileName.test(withoutTestSuffix(rest.at(-1)))
-    ? null
-    : "clientsFileName";
+  return clientFileName.test(withoutTestSuffix(rest.at(-1))) ? null : "clientsFileName";
 };
 
 const schemaModelFile = /^[A-Z][A-Za-z0-9]*\.ts$/;
@@ -154,7 +144,10 @@ export default {
       Program: node =>
         context.report({
           node,
-          loc: { line: 1, column: 0 },
+          loc: {
+            line: 1,
+            column: 0
+          },
           messageId,
           data: describe(element)
         })

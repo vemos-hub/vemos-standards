@@ -1,19 +1,15 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { git } from "./git.mjs";
 import { countChangedLines } from "./changedLines.mjs";
 
 const original = Array.from(
-  { length: 12 },
+  {
+    length: 12
+  },
   (_, index) => `export const value${index} = ${index};`
 ).join("\n");
 
@@ -26,7 +22,9 @@ const run = (...args) => {
 };
 
 const writeFile = (file, content) => {
-  mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+  mkdirSync(path.dirname(path.join(repo, file)), {
+    recursive: true
+  });
   writeFileSync(path.join(repo, file), `${content}\n`);
 };
 
@@ -55,7 +53,10 @@ before(() => {
 
 after(() => {
   process.chdir(projectRoot);
-  rmSync(repo, { recursive: true, force: true });
+  rmSync(repo, {
+    recursive: true,
+    force: true
+  });
 });
 
 describe("changed line in a renamed file", () => {

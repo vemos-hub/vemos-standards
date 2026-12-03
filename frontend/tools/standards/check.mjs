@@ -38,7 +38,10 @@ const stagedFiles = () => {
 const toRange = ([, start, count]) => {
   const first = Number(start);
   const size = count === undefined ? 1 : Number(count);
-  return { first, last: first + size - 1 };
+  return {
+    first,
+    last: first + size - 1
+  };
 };
 
 const existsInHead = file => run("git", ["cat-file", "-e", `HEAD:./${file}`]).status === 0;
@@ -49,10 +52,12 @@ const stagedRenameSources = () => {
     "git diff"
   );
   const fields = renames.stdout.split("\0").filter(Boolean);
-  const entries = Array.from({ length: fields.length / 3 }, (_, index) => [
-    fields[index * 3 + 2],
-    fields[index * 3 + 1]
-  ]);
+  const entries = Array.from(
+    {
+      length: fields.length / 3
+    },
+    (_, index) => [fields[index * 3 + 2], fields[index * 3 + 1]]
+  );
   return new Map(entries);
 };
 
@@ -126,8 +131,8 @@ const describe = file => message =>
 
 const standardsViolations = (file, report, renameSources) => {
   const ranges = stagedChangedRanges(file, renameSources);
-  return report.flatMap(({ messages }) =>
-    messages
+  return report.flatMap(result =>
+    result.messages
       .filter(message => Object.hasOwn(changedLineRules, message.ruleId ?? ""))
       .filter(touchesChange(ranges))
       .map(describe(file))
@@ -136,7 +141,9 @@ const standardsViolations = (file, report, renameSources) => {
 
 const main = () => {
   if (!existsSync(eslintBin)) {
-    console.warn(`${packageRoot}: eslint is not installed; run npm install to enable the standards check.`);
+    console.warn(
+      `${packageRoot}: eslint is not installed; run npm install to enable the standards check.`
+    );
     return 0;
   }
   if (isMerging()) return 0;

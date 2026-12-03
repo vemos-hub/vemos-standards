@@ -4,13 +4,22 @@ const unbreakableTokenTypes = ["String", "RegularExpression"];
 
 const isUnbreakable = token => unbreakableTokenTypes.includes(token.type);
 
-const spansByLine = (lines, { loc }) =>
-  Array.from({ length: loc.end.line - loc.start.line + 1 }, (_, offset) => {
-    const line = loc.start.line + offset;
-    const start = line === loc.start.line ? loc.start.column : 0;
-    const end = line === loc.end.line ? loc.end.column : lines[line - 1].length;
-    return { line, start, end };
-  });
+const spansByLine = (lines, item) =>
+  Array.from(
+    {
+      length: item.loc.end.line - item.loc.start.line + 1
+    },
+    (_, offset) => {
+      const line = item.loc.start.line + offset;
+      const start = line === item.loc.start.line ? item.loc.start.column : 0;
+      const end = line === item.loc.end.line ? item.loc.end.column : lines[line - 1].length;
+      return {
+        line,
+        start,
+        end
+      };
+    }
+  );
 
 const addSpan = (spans, span) => {
   const lineSpans = spans.get(span.line) ?? [];
@@ -21,11 +30,14 @@ const mergedWidth = lineSpans =>
   [...lineSpans]
     .sort((left, right) => left.start - right.start)
     .reduce(
-      ({ width, reach }, { start, end }) => ({
-        width: width + Math.max(0, end - Math.max(start, reach)),
-        reach: Math.max(reach, end)
+      (merged, span) => ({
+        width: merged.width + Math.max(0, span.end - Math.max(span.start, merged.reach)),
+        reach: Math.max(merged.reach, span.end)
       }),
-      { width: 0, reach: 0 }
+      {
+        width: 0,
+        reach: 0
+      }
     ).width;
 
 const unbreakableWidthByLine = (sourceCode, templates) => {
@@ -52,7 +64,7 @@ const lineWidthRule = {
     }
   },
   create(context) {
-    const { sourceCode } = context;
+    const sourceCode = context.sourceCode;
     const templates = [];
     return {
       TemplateLiteral: node => templates.push(node),
@@ -66,9 +78,20 @@ const lineWidthRule = {
           const isOverflowFromUnbreakable = breakableWidth <= lineWidth;
           if (isOverflowFromUnbreakable) return;
           context.report({
-            loc: { start: { line, column: lineWidth }, end: { line, column: text.length } },
+            loc: {
+              start: {
+                line,
+                column: lineWidth
+              },
+              end: {
+                line,
+                column: text.length
+              }
+            },
             messageId: "tooLong",
-            data: { width: text.length }
+            data: {
+              width: text.length
+            }
           });
         });
       }

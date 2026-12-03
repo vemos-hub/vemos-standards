@@ -14,13 +14,30 @@ export const service = {
   supportDirs: ["testing", "scripts", "database", "@types"],
   units: serviceModules,
   entries: {
-    "index.ts": { imports: "all", importedBy: "anyone" },
-    "module.ts": { imports: "all", importedBy: "composition" },
-    "models.ts": { imports: ["data"], importedBy: "data" },
-    "events.ts": { imports: ["domain"] },
-    "realtime.ts": { imports: ["domain"] },
-    "queues.ts": { imports: ["domain"] },
-    "config.ts": { imports: [] }
+    "index.ts": {
+      imports: "all",
+      importedBy: "anyone"
+    },
+    "module.ts": {
+      imports: "all",
+      importedBy: "composition"
+    },
+    "models.ts": {
+      imports: ["data"],
+      importedBy: "data"
+    },
+    "events.ts": {
+      imports: ["domain"]
+    },
+    "realtime.ts": {
+      imports: ["domain"]
+    },
+    "queues.ts": {
+      imports: ["domain"]
+    },
+    "config.ts": {
+      imports: []
+    }
   },
   layers: {
     http: {
@@ -81,7 +98,9 @@ export const testFileSuffix = /\.(spec|ispec|test)(?=\.[jt]sx?$)/;
 
 export const coreSubdomain = "core";
 
-export const sharedSubdomainsByUnit = { "ai-attendance": ["agent-loop"] };
+export const sharedSubdomainsByUnit = {
+  "ai-attendance": ["agent-loop"]
+};
 
 export const vagueFileStem =
   /^(utils|helpers|common|misc|manager)$|(Utils|Helpers|Common|Misc|Manager|Service)$/;

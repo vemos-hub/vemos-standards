@@ -13,27 +13,29 @@ const areasWithFolderLimit = ["unit", "kernel", "clients", "composition", "schem
 const codeFile = /\.(ts|js|mjs)$/;
 
 export const countCodeFiles = names =>
-  names.filter(
-    name =>
-      codeFile.test(name) &&
-      !testFileSuffix.test(name) &&
-      !name.endsWith(".d.ts")
-  ).length;
+  names.filter(name => codeFile.test(name) && !testFileSuffix.test(name) && !name.endsWith(".d.ts"))
+    .length;
 
-export const newFileProblem = ({
-  file,
-  area,
-  isTest,
-  folderCodeFiles,
-  folderLimit = limits.folderCodeFiles
-}) => {
-  if (isTest) return null;
-  if (area === "unknown") return { kind: "unknownArea", file };
+export const newFileProblem = described => {
+  if (described.isTest) return null;
+  if (described.area === "unknown")
+    return {
+      kind: "unknownArea",
+      file: described.file
+    };
+  const folderLimit = described.folderLimit ?? limits.folderCodeFiles;
   const isCrowded = [
-    areasWithFolderLimit.includes(area),
-    folderCodeFiles > folderLimit
+    areasWithFolderLimit.includes(described.area),
+    described.folderCodeFiles > folderLimit
   ].every(Boolean);
-  return isCrowded ? { kind: "crowdedFolder", file, folderCodeFiles, folderLimit } : null;
+  return isCrowded
+    ? {
+        kind: "crowdedFolder",
+        file: described.file,
+        folderCodeFiles: described.folderCodeFiles,
+        folderLimit
+      }
+    : null;
 };
 
 const describeFile = (file, crowded) => {

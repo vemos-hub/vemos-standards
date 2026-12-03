@@ -4,14 +4,30 @@ import { service, testFileSuffix } from "../structure.mjs";
 const parseUnitPath = (layers, [unit, ...rest]) => {
   const [first, second] = rest;
   if (rest.length === 1)
-    return { unit, entry: first.replace(testFileSuffix, "") };
+    return {
+      unit,
+      entry: first.replace(testFileSuffix, "")
+    };
   if (layers[first])
-    return { unit, sub: null, layer: first, rest: rest.slice(1) };
+    return {
+      unit,
+      sub: null,
+      layer: first,
+      rest: rest.slice(1)
+    };
   const hasSubdomainLayer = [rest.length >= 3, Boolean(layers[second])].every(Boolean);
   if (hasSubdomainLayer) {
-    return { unit, sub: first, layer: second, rest: rest.slice(2) };
+    return {
+      unit,
+      sub: first,
+      layer: second,
+      rest: rest.slice(2)
+    };
   }
-  return { unit, misplaced: true };
+  return {
+    unit,
+    misplaced: true
+  };
 };
 
 const areasByDir = {
@@ -27,9 +43,7 @@ const rootAreaOf = fileName => {
   const stem = fileName.replace(testFileSuffix, "");
   if (service.kernelRootFiles.includes(stem)) return "kernel";
   const isRootTest = testFileSuffix.test(fileName);
-  const isCompositionRoot = [service.compositionRootFiles.includes(stem), isRootTest].some(
-    Boolean
-  );
+  const isCompositionRoot = [service.compositionRootFiles.includes(stem), isRootTest].some(Boolean);
   if (isCompositionRoot) {
     return "composition";
   }
@@ -37,9 +51,7 @@ const rootAreaOf = fileName => {
 };
 
 const areaOf = segments =>
-  segments.length === 1
-    ? rootAreaOf(segments[0])
-    : (areasByDir[segments[0]] ?? "unknown");
+  segments.length === 1 ? rootAreaOf(segments[0]) : (areasByDir[segments[0]] ?? "unknown");
 
 const relativeToSrc = (repoRoot, filePath) => {
   const relative = path.relative(path.join(repoRoot, service.srcDir), filePath);
@@ -53,7 +65,15 @@ export const classify = (repoRoot, filePath) => {
   const segments = relative.split(path.sep);
   const area = areaOf(segments);
   const isTest = testFileSuffix.test(segments.at(-1));
-  const base = { app: service, area, segments, isTest };
+  const base = {
+    app: service,
+    area,
+    segments,
+    isTest
+  };
   if (area !== "unit") return base;
-  return { ...base, ...parseUnitPath(service.layers, segments.slice(1)) };
+  return {
+    ...base,
+    ...parseUnitPath(service.layers, segments.slice(1))
+  };
 };

@@ -3,15 +3,30 @@ import { createRuleTester } from "../testing.mjs";
 
 const conditionChain = code => ({
   code,
-  errors: [{ messageId: "conditionChain" }]
+  errors: [
+    {
+      messageId: "conditionChain"
+    }
+  ]
 });
 
 const unnamedCombination = code => ({
   code,
-  errors: [{ messageId: "unnamedCombination" }]
+  errors: [
+    {
+      messageId: "unnamedCombination"
+    }
+  ]
 });
 
-const namedChain = code => ({ code, errors: [{ messageId: "namedChain" }] });
+const namedChain = code => ({
+  code,
+  errors: [
+    {
+      messageId: "namedChain"
+    }
+  ]
+});
 
 createRuleTester().run("architecture/single-condition", singleCondition, {
   valid: [

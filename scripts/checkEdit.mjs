@@ -10,17 +10,26 @@ const vemosRemote = /[/:]vemos-hub\//;
 const ownCheckerPath = "tools/architecture/check.mjs";
 
 const sharedRules = {
+  "vemos/expanded-object": "error",
   "vemos/line-width": "error",
+  "vemos/no-destructuring": "error",
   "vemos/single-condition": "error",
   "vemos/object-as-interface": "error"
 };
 
 const rulesFor = hasRepoChecker => {
   if (hasRepoChecker) return sharedRules;
-  return { "vemos/no-comments": "error", ...sharedRules };
+  return {
+    "vemos/no-comments": "error",
+    ...sharedRules
+  };
 };
 
-const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+const git = (cwd, args) =>
+  spawnSync("git", args, {
+    cwd,
+    encoding: "utf8"
+  });
 
 const nearestExistingDirectory = file => {
   const directory = path.dirname(file);
@@ -53,8 +62,9 @@ const hasOwnChecker = (file, topLevel) =>
   ancestorsUpTo(file, topLevel).some(directory => existsSync(path.join(directory, ownCheckerPath)));
 
 const packageRootOf = (file, topLevel) =>
-  ancestorsUpTo(file, topLevel).find(directory => existsSync(path.join(directory, "package.json"))) ??
-  topLevel;
+  ancestorsUpTo(file, topLevel).find(directory =>
+    existsSync(path.join(directory, "package.json"))
+  ) ?? topLevel;
 
 const lineOfOffset = (content, offset) => content.slice(0, offset).split("\n").length;
 
@@ -69,7 +79,10 @@ const rangesOfInsertedText = (content, text) => {
   const extraLines = text.split("\n").length - 1;
   return occurrenceOffsets(content, text).map(offset => {
     const first = lineOfOffset(content, offset);
-    return { first, last: first + extraLines };
+    return {
+      first,
+      last: first + extraLines
+    };
   });
 };
 
@@ -96,9 +109,9 @@ const writtenContent = file => {
   return readFileSync(file, "utf8");
 };
 
-const contentFor = ({ isAfterWrite, toolName, toolInput, file }) => {
-  if (isAfterWrite) return writtenContent(file);
-  return proposedContent(toolName, toolInput, file);
+const contentFor = edit => {
+  if (edit.isAfterWrite) return writtenContent(edit.file);
+  return proposedContent(edit.toolName, edit.toolInput, edit.file);
 };
 
 const reportFor = (isAfterWrite, toolName) => {
@@ -132,9 +145,12 @@ const touchesChange = ranges => message => {
 const requireFromPlugin = createRequire(import.meta.url);
 
 const loadLinter = () => {
-  const { ESLint } = requireFromPlugin("eslint");
+  const eslintModule = requireFromPlugin("eslint");
   const tseslint = requireFromPlugin("typescript-eslint");
-  return { ESLint, parser: tseslint.parser };
+  return {
+    ESLint: eslintModule.ESLint,
+    parser: tseslint.parser
+  };
 };
 
 const hasLinter = () => {
@@ -147,21 +163,32 @@ const hasLinter = () => {
   }
 };
 
-const lintContent = async ({ file, content, packageRoot, rules }) => {
-  const { ESLint, parser } = loadLinter();
-  const eslint = new ESLint({
-    cwd: packageRoot,
+const lintContent = async lintInput => {
+  const linter = loadLinter();
+  const eslint = new linter.ESLint({
+    cwd: lintInput.packageRoot,
     overrideConfigFile: true,
     overrideConfig: [
       {
         files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
-        languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
-        plugins: { vemos: standardsPlugin },
-        rules
+        languageOptions: {
+          parser: linter.parser,
+          parserOptions: {
+            ecmaFeatures: {
+              jsx: true
+            }
+          }
+        },
+        plugins: {
+          vemos: standardsPlugin
+        },
+        rules: lintInput.rules
       }
     ]
   });
-  const [result] = await eslint.lintText(content, { filePath: file });
+  const [result] = await eslint.lintText(lintInput.content, {
+    filePath: lintInput.file
+  });
   return result?.messages ?? [];
 };
 
@@ -177,25 +204,43 @@ const isLintableFile = file => {
   return isLintable;
 };
 
-const checkFile = async ({ file, toolName, toolInput, isAfterWrite }) => {
+const checkFile = async edit => {
+  const file = edit.file;
+  const toolName = edit.toolName;
+  const toolInput = edit.toolInput;
+  const isAfterWrite = edit.isAfterWrite;
   const topLevel = gitTopLevel(file);
   if (!topLevel) return 0;
   if (!isVemosRepo(topLevel)) return 0;
   if (!hasLinter()) {
-    console.error("vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos.");
+    console.error(
+      "vemos-standards: eslint is missing from the plugin install; run claude plugin update vemos-standards@vemos."
+    );
     return 1;
   }
-  const content = contentFor({ isAfterWrite, toolName, toolInput, file });
+  const content = contentFor({
+    isAfterWrite,
+    toolName,
+    toolInput,
+    file
+  });
   if (content === null) return 0;
   const packageRoot = packageRootOf(file, topLevel);
   const rules = rulesFor(hasOwnChecker(file, topLevel));
-  const messages = await lintContent({ file, content, packageRoot, rules });
+  const messages = await lintContent({
+    file,
+    content,
+    packageRoot,
+    rules
+  });
   const violations = messages
     .filter(message => message.ruleId?.startsWith("vemos/"))
     .filter(touchesChange(changedRanges(toolName, toolInput, content)));
   if (!violations.length) return 0;
   const report = reportFor(isAfterWrite, toolName);
-  console.error(`${report.header}\n${violations.map(describe(file, packageRoot)).join("\n")}\n\n${report.footer}`);
+  console.error(
+    `${report.header}\n${violations.map(describe(file, packageRoot)).join("\n")}\n\n${report.footer}`
+  );
   return 2;
 };
 
@@ -205,7 +250,12 @@ const main = async () => {
   const file = toolInput.file_path;
   if (!isLintableFile(file)) return 0;
   const isAfterWrite = input.hook_event_name === "PostToolUse";
-  return checkFile({ file, toolName: input.tool_name, toolInput, isAfterWrite });
+  return checkFile({
+    file,
+    toolName: input.tool_name,
+    toolInput,
+    isAfterWrite
+  });
 };
 
 main()

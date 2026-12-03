@@ -3,7 +3,14 @@ import { createRuleTester } from "../testing.mjs";
 
 const wide = length => `const values = [${"1, ".repeat(length)}1];`;
 
-const tooLong = code => ({ code, errors: [{ messageId: "tooLong" }] });
+const tooLong = code => ({
+  code,
+  errors: [
+    {
+      messageId: "tooLong"
+    }
+  ]
+});
 
 createRuleTester().run("standards/line-width", lineWidth, {
   valid: [

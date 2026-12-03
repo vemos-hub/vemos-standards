@@ -1,18 +1,36 @@
 import { limits } from "./limits.mjs";
 
-const countingOnlyCode = { skipBlankLines: true, skipComments: true };
+const countingOnlyCode = {
+  skipBlankLines: true,
+  skipComments: true
+};
 
-const maxLines = max => ["error", { max, ...countingOnlyCode }];
+const maxLines = max => [
+  "error",
+  {
+    max,
+    ...countingOnlyCode
+  }
+];
 
 const maxFunctionLines = max => [
   "error",
-  { max, ...countingOnlyCode, IIFEs: true }
+  {
+    max,
+    ...countingOnlyCode,
+    IIFEs: true
+  }
 ];
 
 export const readabilityRules = {
   "architecture/no-comments": "error",
   "no-nested-ternary": "error",
-  "no-else-return": ["error", { allowElseIf: false }],
+  "no-else-return": [
+    "error",
+    {
+      allowElseIf: false
+    }
+  ],
   "no-lonely-if": "error",
   "no-unneeded-ternary": "error",
   "sonarjs/no-collapsible-if": "error",
@@ -23,7 +41,9 @@ export const readabilityRules = {
 };
 
 export const changedLineRules = {
+  "architecture/expanded-object": "error",
   "architecture/line-width": "error",
+  "architecture/no-destructuring": "error",
   "architecture/single-condition": "error",
   "architecture/object-as-interface": "error"
 };
@@ -55,7 +75,10 @@ export const sizeRules = {
   "max-classes-per-file": ["error", 1],
   "import-x/max-dependencies": [
     "error",
-    { max: limits.importedModules, ignoreTypeImports: true }
+    {
+      max: limits.importedModules,
+      ignoreTypeImports: true
+    }
   ]
 };
 
@@ -72,6 +95,10 @@ export const expressErrorHandlerRules = {
   "max-params": ["error", limits.params + 1]
 };
 
-export const aggregatorRules = { "import-x/max-dependencies": "off" };
+export const aggregatorRules = {
+  "import-x/max-dependencies": "off"
+};
 
-export const newCodeRules = { "import-x/no-default-export": "error" };
+export const newCodeRules = {
+  "import-x/no-default-export": "error"
+};

@@ -1,13 +1,19 @@
+import expandedObject from "../common/rules/expanded-object.mjs";
 import lineWidth from "../common/rules/line-width.mjs";
 import noComments from "../common/rules/no-comments.mjs";
+import noDestructuring from "../common/rules/no-destructuring.mjs";
 import objectAsInterface from "../common/rules/object-as-interface.mjs";
 import singleCondition from "../common/rules/single-condition.mjs";
 
 const standardsPlugin = {
-  meta: { name: "standards" },
+  meta: {
+    name: "standards"
+  },
   rules: {
+    "expanded-object": expandedObject,
     "line-width": lineWidth,
     "no-comments": noComments,
+    "no-destructuring": noDestructuring,
     "object-as-interface": objectAsInterface,
     "single-condition": singleCondition
   }
